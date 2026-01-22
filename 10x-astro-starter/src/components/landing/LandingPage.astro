@@ -1,0 +1,56 @@
+---
+/**
+ * Landing Page Component
+ *
+ * Main landing page component that combines Hero and Features sections.
+ * Fully static (SSG) - no client-side JavaScript required.
+ *
+ * @component
+ * @example
+ * <LandingPage isAuthenticated={false} />
+ */
+import Hero from "./Hero.astro";
+import Features from "./Features.astro";
+
+interface Props {
+  /** Whether the user is authenticated - passed to Hero component */
+  isAuthenticated?: boolean;
+}
+
+const { isAuthenticated = false } = Astro.props;
+---
+
+<main
+  class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900"
+  role="main"
+>
+  <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+    <Hero isAuthenticated={isAuthenticated} />
+    <Features />
+  </div>
+</main>
+
+<style>
+  /* Focus states dla dostępności - WCAG AA compliant */
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+
+  /* Zapewnienie odpowiedniego kontrastu dla tekstu */
+  @media (prefers-contrast: high) {
+    .hero h1 {
+      background: none;
+      color: #065f46; /* emerald-800 */
+    }
+    .dark .hero h1 {
+      color: #10b981; /* emerald-500 */
+    }
+  }
+
+  /* Smooth scroll dla lepszego UX */
+  html {
+    scroll-behavior: smooth;
+  }
+</style>

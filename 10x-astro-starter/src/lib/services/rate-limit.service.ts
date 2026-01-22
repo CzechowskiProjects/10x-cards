@@ -45,9 +45,7 @@ export function checkRateLimit(userId: string): {
 
   // Check if limit exceeded
   if (userLimit.count >= MAX_GENERATIONS_PER_DAY) {
-    const retryAfter = Math.ceil(
-      (userLimit.resetAt.getTime() - now.getTime()) / 1000,
-    );
+    const retryAfter = Math.ceil((userLimit.resetAt.getTime() - now.getTime()) / 1000);
     return { allowed: false, retryAfter };
   }
 

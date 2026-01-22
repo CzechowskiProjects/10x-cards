@@ -1,8 +1,11 @@
 ---
-import Welcome from "../components/Welcome.astro";
+import LandingPage from "../components/landing/LandingPage.astro";
 import Layout from "../layouts/Layout.astro";
+
+const session = Astro.locals.session;
+const isAuthenticated = session !== null;
 ---
 
-<Layout>
-  <Welcome />
+<Layout title="GardenPlanner AI - Planowanie ogrodu z AI">
+  <LandingPage isAuthenticated={isAuthenticated} />
 </Layout>

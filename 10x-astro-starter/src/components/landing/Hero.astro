@@ -1,0 +1,56 @@
+---
+/**
+ * Hero Section Component
+ *
+ * Displays the main hero section of the landing page with:
+ * - Product title "GardenPlanner AI"
+ * - Product description
+ * - Call-to-action button "Rozpocznij" linking to /login
+ * - Conditional dashboard link for authenticated users
+ *
+ * @component
+ * @example
+ * <Hero isAuthenticated={false} />
+ */
+interface Props {
+  /** Whether the user is authenticated - shows dashboard link if true */
+  isAuthenticated?: boolean;
+}
+
+const { isAuthenticated = false } = Astro.props;
+---
+
+<section class="hero text-center space-y-6 py-12 px-4 sm:py-16 lg:py-20">
+  <h1
+    class="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 bg-gradient-to-r from-green-500 to-emerald-600 text-transparent bg-clip-text drop-shadow-lg"
+    id="main-heading"
+  >
+    GardenPlanner AI
+  </h1>
+  <p
+    class="text-xl sm:text-2xl text-gray-800 dark:text-gray-200 max-w-2xl mx-auto leading-relaxed"
+    id="hero-description"
+  >
+    AI-powered garden planting plans in minutes — tailored to your conditions and preferences
+  </p>
+  <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mt-8">
+    <a
+      href="/login"
+      class="inline-flex items-center justify-center px-8 py-4 text-lg font-semibold text-white bg-gradient-to-r from-green-600 to-emerald-700 rounded-lg shadow-lg hover:from-green-700 hover:to-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 transition-all duration-200 min-h-[44px] min-w-[140px] active:scale-95"
+      aria-label="Rozpocznij korzystanie z GardenPlanner AI - przekierowanie do strony logowania"
+    >
+      Rozpocznij
+    </a>
+    {
+      isAuthenticated && (
+        <a
+          href="/dashboard"
+          class="inline-flex items-center justify-center px-8 py-4 text-lg font-semibold text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 border-2 border-gray-400 dark:border-gray-500 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-600 dark:focus-visible:outline-gray-400 transition-all duration-200 min-h-[44px] min-w-[200px] active:scale-95"
+          aria-label="Przejdź do dashboardu - zarządzanie planami ogrodowymi"
+        >
+          Przejdź do dashboardu
+        </a>
+      )
+    }
+  </div>
+</section>

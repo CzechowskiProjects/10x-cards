@@ -5,11 +5,7 @@ import { generateGardenPlan } from "@/lib/services/gemini.service";
 import { getMissingFields } from "@/lib/services/profile.service";
 import { checkRateLimit } from "@/lib/services/rate-limit.service";
 import { GeneratePlanCommandSchema } from "@/lib/validations/generate-plan.schema";
-import type {
-  ErrorResponseDTO,
-  GeneratePlanResponseDTO,
-  ProfileIncompleteErrorDTO,
-} from "@/types";
+import type { ErrorResponseDTO, GeneratePlanResponseDTO, ProfileIncompleteErrorDTO } from "@/types";
 import { isProfileComplete } from "@/types";
 
 export const prerender = false;
@@ -45,8 +41,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Also check for explicit DEV_MODE=true for cases where DEV might not be set
   const isDevMode =
     import.meta.env.DEV_MODE === "true" ||
-    ((import.meta.env.DEV || import.meta.env.MODE === "development") &&
-      import.meta.env.DEV_MODE !== "false");
+    ((import.meta.env.DEV || import.meta.env.MODE === "development") && import.meta.env.DEV_MODE !== "false");
 
   // Step 1: Authentication check
   // In dev mode, skip authentication if no session is present
@@ -191,10 +186,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   // Step 7: Generate plan using AI
   try {
-    const result: GeneratePlanResponseDTO = await generateGardenPlan(
-      profile,
-      user_input.trim(),
-    );
+    const result: GeneratePlanResponseDTO = await generateGardenPlan(profile, user_input.trim());
 
     return new Response(JSON.stringify(result), {
       status: 200,
