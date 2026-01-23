@@ -1,0 +1,98 @@
+---
+/**
+ * Generator Page
+ *
+ * Protected page that allows authenticated users to generate personalized garden plans
+ * using AI (Gemini 2.5 Flash). Requires complete user profile (all 4 gardening preferences).
+ *
+ * Features:
+ * - Profile completeness validation
+ * - AI plan generation form
+ * - Real-time input validation
+ * - Plan preview and save functionality
+ * - Authentication check via middleware
+ * - Redirect to login if not authenticated
+ */
+import Layout from "../layouts/Layout.astro";
+import GeneratorForm from "../components/GeneratorForm";
+
+const session = Astro.locals.session;
+
+// If user is not authenticated, redirect to login with returnUrl
+if (!session || !session.user || !session.user.id || !session.access_token) {
+  const returnUrl = `/generate${Astro.url.search}`;
+  return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+}
+
+// Additional validation: verify session is still valid by checking with Supabase
+const supabase = Astro.locals.supabase;
+if (supabase) {
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user || user.id !== session.user.id) {
+      // Session is invalid or user doesn't match - redirect to login
+      const returnUrl = `/generate${Astro.url.search}`;
+      return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+    }
+  } catch (err) {
+    // Error validating session - redirect to login
+    const returnUrl = `/generate${Astro.url.search}`;
+    return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+  }
+}
+
+// Optionally fetch profile server-side for initial render (optional optimization)
+// Client-side will fetch it anyway, but this can improve initial load
+let initialProfile = null;
+if (supabase && session?.user?.id) {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", session.user.id)
+      .single();
+    
+    if (!error && data) {
+      initialProfile = data;
+    }
+  } catch (err) {
+    // Silently fail - client-side will handle it
+    if (import.meta.env.DEV) {
+      console.warn("Failed to fetch profile server-side:", err);
+    }
+  }
+}
+---
+
+<Layout title="Generator planów - GardenPlanner AI">
+  <main
+    class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 px-4 sm:px-6 lg:px-8"
+    role="main"
+  >
+    <div class="max-w-4xl mx-auto space-y-8">
+      <!-- Page Header -->
+      <div class="text-center space-y-2">
+        <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Generator planów ogrodowych</h1>
+        <p class="text-gray-600 dark:text-gray-400">
+          Opisz swoje oczekiwania, a AI stworzy dla Ciebie spersonalizowany plan ogrodu
+        </p>
+      </div>
+
+      <!-- Generator Form -->
+      <section aria-labelledby="generator-form-heading">
+        <h2 id="generator-form-heading" class="sr-only">Formularz generowania planu</h2>
+        <GeneratorForm client:load session={session} initialProfile={initialProfile} />
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  /* Focus states dla dostępności - WCAG AA compliant */
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+</style>
