@@ -32,7 +32,10 @@ if (!session || !session.user || !session.user.id || !session.access_token) {
 const supabase = Astro.locals.supabase;
 if (supabase) {
   try {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
     if (error || !user || user.id !== session.user.id) {
       // Session is invalid or user doesn't match - redirect to login
       const returnUrl = `/dashboard${Astro.url.search}`;

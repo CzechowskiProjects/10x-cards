@@ -101,8 +101,7 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
         setPlan(data);
       }
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Nie udało się załadować planu";
+      const errorMessage = err instanceof Error ? err.message : "Nie udało się załadować planu";
       setError({
         error: errorMessage,
         code: "LOAD_ERROR",
@@ -125,10 +124,7 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
     try {
       const updateCommand: UpdatePlanTitleCommand = { title: newTitle };
 
-      const { error: updateError } = await supabase
-        .from("plans")
-        .update(updateCommand)
-        .eq("id", plan.id);
+      const { error: updateError } = await supabase.from("plans").update(updateCommand).eq("id", plan.id);
 
       if (updateError) {
         throw updateError;
@@ -139,8 +135,7 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
       setIsEditingTitle(false);
       toast.success("Tytuł planu został zaktualizowany");
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Nie udało się zaktualizować tytułu";
+      const errorMessage = err instanceof Error ? err.message : "Nie udało się zaktualizować tytułu";
       toast.error(errorMessage);
       throw err; // Re-throw to let EditPlanTitle handle it
     }

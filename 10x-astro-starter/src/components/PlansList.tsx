@@ -79,8 +79,7 @@ export default function PlansList({ session }: PlansListProps) {
 
       setPlans(data || []);
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Nie udało się załadować planów";
+      const errorMessage = err instanceof Error ? err.message : "Nie udało się załadować planów";
       setError({
         error: errorMessage,
         code: "LOAD_ERROR",
@@ -171,9 +170,7 @@ export default function PlansList({ session }: PlansListProps) {
           <div className="flex flex-col items-center justify-center text-center space-y-4">
             <AlertCircle className="h-12 w-12 text-red-500" aria-hidden="true" />
             <div className="space-y-2">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                Wystąpił błąd
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Wystąpił błąd</h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">{error.error}</p>
             </div>
             <Button onClick={loadPlans} variant="outline">
@@ -193,9 +190,7 @@ export default function PlansList({ session }: PlansListProps) {
           <div className="flex flex-col items-center justify-center text-center space-y-4">
             <FileText className="h-16 w-16 text-gray-400 dark:text-gray-500" aria-hidden="true" />
             <div className="space-y-2">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                Brak zapisanych planów
-              </h3>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Brak zapisanych planów</h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 Nie masz jeszcze żadnych zapisanych planów. Wygeneruj swój pierwszy plan ogrodu!
               </p>

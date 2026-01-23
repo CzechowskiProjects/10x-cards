@@ -160,10 +160,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
         setError(errorMessage);
 
         // Show resend email option if email not confirmed
-        if (
-          authError.message?.includes("Email not confirmed") ||
-          authError.message?.includes("email_not_confirmed")
-        ) {
+        if (authError.message?.includes("Email not confirmed") || authError.message?.includes("email_not_confirmed")) {
           setShowResendEmail(true);
         }
 
@@ -255,7 +252,8 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
       // Use a better notification method - could use toast from sonner
       alert("Email został wysłany. Sprawdź skrzynkę pocztową.");
     } catch (err) {
-      const errorMessage = err instanceof Error ? mapAuthError(err) : "Błąd wysyłania emaila. Spróbuj ponownie później.";
+      const errorMessage =
+        err instanceof Error ? mapAuthError(err) : "Błąd wysyłania emaila. Spróbuj ponownie później.";
       setError(errorMessage);
 
       if (import.meta.env.DEV) {

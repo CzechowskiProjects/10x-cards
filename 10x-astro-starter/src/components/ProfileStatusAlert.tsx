@@ -52,9 +52,7 @@ export default function ProfileStatusAlert({ profile, isComplete }: ProfileStatu
       <AlertCircle className="h-4 w-4" />
       <AlertTitle>Profil niekompletny</AlertTitle>
       <AlertDescription>
-        <p className="mb-3">
-          Aby móc generować plany ogrodowe, musisz uzupełnić wszystkie preferencje ogrodnicze.
-        </p>
+        <p className="mb-3">Aby móc generować plany ogrodowe, musisz uzupełnić wszystkie preferencje ogrodnicze.</p>
         {missingFields.length > 0 && (
           <div className="mb-3">
             <p className="font-medium mb-1">Brakujące pola:</p>
@@ -65,12 +63,7 @@ export default function ProfileStatusAlert({ profile, isComplete }: ProfileStatu
             </ul>
           </div>
         )}
-        <Button
-          onClick={handleNavigateToProfile}
-          variant="outline"
-          size="sm"
-          className="mt-2"
-        >
+        <Button onClick={handleNavigateToProfile} variant="outline" size="sm" className="mt-2">
           Uzupełnij profil
         </Button>
       </AlertDescription>

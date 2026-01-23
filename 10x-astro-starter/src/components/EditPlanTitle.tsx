@@ -151,13 +151,7 @@ export default function EditPlanTitle({ currentTitle, onSave, onCancel }: EditPl
             <Check className="h-4 w-4" aria-hidden="true" />
           )}
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleCancel}
-          disabled={isSaving}
-          aria-label="Anuluj edycję"
-        >
+        <Button variant="outline" size="sm" onClick={handleCancel} disabled={isSaving} aria-label="Anuluj edycję">
           <X className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>

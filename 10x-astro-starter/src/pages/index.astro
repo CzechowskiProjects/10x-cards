@@ -5,10 +5,10 @@ import Layout from "../layouts/Layout.astro";
 const session = Astro.locals.session;
 // Check if session exists and has a valid user with access token
 // More robust check that ensures session is actually valid
-const isAuthenticated = 
-  session !== null && 
-  session !== undefined && 
-  session.user !== null && 
+const isAuthenticated =
+  session !== null &&
+  session !== undefined &&
+  session.user !== null &&
   session.user !== undefined &&
   session.user.id !== null &&
   session.user.id !== undefined &&

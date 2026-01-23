@@ -27,7 +27,10 @@ if (!session || !session.user || !session.user.id || !session.access_token) {
 const supabase = Astro.locals.supabase;
 if (supabase) {
   try {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
     if (error || !user || user.id !== session.user.id) {
       // Session is invalid or user doesn't match - redirect to login
       const returnUrl = `/profile${Astro.url.search}`;
@@ -49,7 +52,18 @@ const returnUrl = Astro.url.searchParams.get("returnUrl") || undefined;
     class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 px-4 sm:px-6 lg:px-8"
     role="main"
   >
-    <div class="max-w-2xl mx-auto">
+    <div class="max-w-2xl mx-auto space-y-8">
+      <!-- Back Link -->
+      <a
+        href="/dashboard"
+        class="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+        </svg>
+        Powrót do dashboard
+      </a>
+
       <!-- Profile Form -->
       <section aria-labelledby="profile-heading">
         <h1 id="profile-heading" class="sr-only">Konfiguracja profilu</h1>

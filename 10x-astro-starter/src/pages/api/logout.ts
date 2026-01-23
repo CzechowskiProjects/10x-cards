@@ -14,21 +14,25 @@ export const GET: APIRoute = async ({ cookies, redirect }) => {
   try {
     // First, get Supabase client to access storage adapter
     const supabase = getSupabaseClient(cookies);
-    
+
     // Get current session to know what to clear
-    const { data: { session: currentSession } } = await supabase.auth.getSession();
-    
+    const {
+      data: { session: currentSession },
+    } = await supabase.auth.getSession();
+
     const supabaseUrl = import.meta.env.SUPABASE_URL;
     const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
-    
+
     if (import.meta.env.DEV) {
       console.log(`🚪 Logout: Current session exists=${!!currentSession}`);
       console.log(`🚪 Logout: SUPABASE_URL exists=${!!supabaseUrl}, value=${supabaseUrl?.substring(0, 30)}...`);
       console.log(`🚪 Logout: Cookie key=${cookieKey}`);
       const cookieBefore = cookies.get(cookieKey);
-      console.log(`🚪 Logout: Cookie ${cookieKey} exists=${!!cookieBefore}, value length=${cookieBefore?.value?.length || 0}`);
+      console.log(
+        `🚪 Logout: Cookie ${cookieKey} exists=${!!cookieBefore}, value length=${cookieBefore?.value?.length || 0}`
+      );
     }
-    
+
     // Try to sign out - this will also clear the session in storage
     try {
       const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
@@ -45,18 +49,18 @@ export const GET: APIRoute = async ({ cookies, redirect }) => {
       }
       // Continue anyway - we'll clear cookies manually
     }
-    
+
     // Manually clear session from storage using storage adapter
     // This ensures the cookie is deleted even if signOut failed
     if (import.meta.env.DEV) {
       console.log(`🚪 Logout: About to delete cookies, cookieKey=${cookieKey}`);
     }
-    
+
     // Use storage adapter's removeItem to properly delete the cookie
     // This ensures it's deleted with the same parameters it was set with
     try {
       const storage = (supabase.auth as any).storage;
-      if (storage && typeof storage.removeItem === 'function') {
+      if (storage && typeof storage.removeItem === "function") {
         storage.removeItem(cookieKey);
         if (import.meta.env.DEV) {
           console.log(`🚪 Logout: Removed ${cookieKey} via storage adapter`);
@@ -71,7 +75,7 @@ export const GET: APIRoute = async ({ cookies, redirect }) => {
         console.warn("Failed to remove via storage adapter:", e);
       }
     }
-    
+
     // Also manually delete with all possible parameter combinations
     const cookieBefore = cookies.get(cookieKey);
     if (import.meta.env.DEV) {
@@ -85,7 +89,7 @@ export const GET: APIRoute = async ({ cookies, redirect }) => {
       cookies.delete(cookieKey, { path: "/" });
       cookies.delete(cookieKey);
       cookies.delete(cookieKey, { path: "/", httpOnly: true, secure: false, sameSite: "lax" });
-      
+
       // Verify deletion
       const cookieAfter = cookies.get(cookieKey);
       if (import.meta.env.DEV) {
@@ -102,19 +106,14 @@ export const GET: APIRoute = async ({ cookies, redirect }) => {
 
     // Clear all auth-related cookies
     // Note: Astro cookies doesn't have getAll(), so we delete known patterns directly
-    
+
     // Common Supabase cookie patterns
-    const commonPatterns = [
-      "sb-access-token",
-      "sb-refresh-token",
-      "sb-auth-token",
-    ];
+    const commonPatterns = ["sb-access-token", "sb-refresh-token", "sb-auth-token"];
 
     // Delete common cookie patterns
     commonPatterns.forEach((name) => {
       cookies.delete(name, { path: "/" });
     });
-
 
     // Delete other Supabase cookies (code-verifier)
     const codeVerifierCookie = getSupabaseCodeVerifierCookieKey(supabaseUrl);
@@ -135,15 +134,10 @@ export const GET: APIRoute = async ({ cookies, redirect }) => {
     // Even if there's an error, try to clear known cookies and redirect
     try {
       // Delete common cookie patterns
-      const commonPatterns = [
-        "sb-access-token",
-        "sb-refresh-token",
-        "sb-auth-token",
-      ];
+      const commonPatterns = ["sb-access-token", "sb-refresh-token", "sb-auth-token"];
       commonPatterns.forEach((name) => {
         cookies.delete(name, { path: "/" });
       });
-      
     } catch (clearError) {
       console.error("Failed to clear cookies:", clearError);
     }

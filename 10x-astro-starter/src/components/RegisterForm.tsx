@@ -274,7 +274,13 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
           )}
         </div>
 
-        <Button type="submit" disabled={isLoading || !supabaseClient} className="w-full" size="lg" aria-label="Zarejestruj się">
+        <Button
+          type="submit"
+          disabled={isLoading || !supabaseClient}
+          className="w-full"
+          size="lg"
+          aria-label="Zarejestruj się"
+        >
           {isLoading ? (
             <>
               <span className="animate-spin mr-2">⏳</span>

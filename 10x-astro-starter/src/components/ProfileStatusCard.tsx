@@ -109,11 +109,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
         setCurrentUserEmail(user.email);
       }
 
-      const { data, error: profileError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
+      const { data, error: profileError } = await supabase.from("profiles").select("*").eq("id", user.id).single();
 
       if (profileError) {
         // Handle 404 (profile not found) - create profile automatically
@@ -300,9 +296,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
   // Determine status icon and color
   const StatusIcon = isComplete ? CheckCircle2 : AlertCircle;
   const statusColor = getProfileStatusColor(isComplete);
-  const statusMessage = isComplete
-    ? "Profil kompletny"
-    : `Profil uzupełniony w ${completionPercentage}%`;
+  const statusMessage = isComplete ? "Profil kompletny" : `Profil uzupełniony w ${completionPercentage}%`;
 
   // Get user data
   const userEmail = currentUserEmail;
@@ -355,9 +349,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       <CardContent className="space-y-6">
         {/* Account info section */}
         <div className="space-y-4">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
-            Dane konta
-          </h3>
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">Dane konta</h3>
 
           {/* Display name */}
           <div className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-800">
@@ -426,8 +418,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
                 <DialogHeader>
                   <DialogTitle>Zmień adres e-mail</DialogTitle>
                   <DialogDescription>
-                    Podaj nowy adres e-mail. Na nowy adres zostanie wysłany link do potwierdzenia
-                    zmiany.
+                    Podaj nowy adres e-mail. Na nowy adres zostanie wysłany link do potwierdzenia zmiany.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -500,10 +491,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
                   <Button variant="outline" onClick={() => setIsEditPasswordOpen(false)}>
                     Anuluj
                   </Button>
-                  <Button
-                    onClick={handleSavePassword}
-                    disabled={isSavingPassword || !newPassword || !confirmPassword}
-                  >
+                  <Button onClick={handleSavePassword} disabled={isSavingPassword || !newPassword || !confirmPassword}>
                     {isSavingPassword ? "Zapisywanie..." : "Zmień hasło"}
                   </Button>
                 </DialogFooter>
@@ -554,8 +542,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
               <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
               <AlertTitle className="text-yellow-800 dark:text-yellow-200">Uzupełnij profil</AlertTitle>
               <AlertDescription className="text-yellow-700 dark:text-yellow-300">
-                Aby móc korzystać z generatora planów, musisz uzupełnić wszystkie wymagane pola
-                profilu.
+                Aby móc korzystać z generatora planów, musisz uzupełnić wszystkie wymagane pola profilu.
                 <Button
                   onClick={handleCompleteProfile}
                   variant="link"

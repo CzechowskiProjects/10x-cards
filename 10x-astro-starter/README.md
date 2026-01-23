@@ -29,7 +29,28 @@ cd 10x-astro-starter
 npm install
 ```
 
-3. Run the development server:
+3. Set up environment variables:
+
+Create a `.env` file in the root directory (copy from `.env.example` if it exists) and add the following variables:
+
+```bash
+# OpenRouter API Key (required for AI features)
+OPENROUTER_API_KEY=your-openrouter-api-key-here
+
+# Supabase Configuration
+PUBLIC_SUPABASE_URL=your-supabase-url
+PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_URL=your-supabase-url
+SUPABASE_KEY=your-supabase-service-key
+```
+
+**Getting OpenRouter API Key:**
+1. Sign up at [OpenRouter.ai](https://openrouter.ai/)
+2. Go to your [API Keys page](https://openrouter.ai/keys)
+3. Create a new API key
+4. Copy the key and add it to your `.env` file
+
+4. Run the development server:
 
 ```bash
 npm run dev

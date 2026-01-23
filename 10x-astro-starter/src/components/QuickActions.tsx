@@ -71,11 +71,7 @@ export default function QuickActions({ session }: QuickActionsProps) {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
 
       if (!error && data) {
         setProfile(data);
@@ -157,9 +153,7 @@ export default function QuickActions({ session }: QuickActionsProps) {
             <Card
               key={action.id}
               className={`transition-all hover:shadow-md cursor-pointer ${
-                action.disabled
-                  ? "opacity-60 cursor-not-allowed"
-                  : "hover:border-primary dark:hover:border-primary"
+                action.disabled ? "opacity-60 cursor-not-allowed" : "hover:border-primary dark:hover:border-primary"
               }`}
               onClick={() => handleNavigate(action.path, action)}
               onKeyDown={(e) => {
@@ -177,15 +171,11 @@ export default function QuickActions({ session }: QuickActionsProps) {
                 <div className="flex items-center gap-3">
                   <div
                     className={`p-2 rounded-lg ${
-                      action.disabled
-                        ? "bg-gray-100 dark:bg-gray-800"
-                        : "bg-primary/10 text-primary"
+                      action.disabled ? "bg-gray-100 dark:bg-gray-800" : "bg-primary/10 text-primary"
                     }`}
                   >
                     <Icon
-                      className={`h-5 w-5 ${
-                        action.disabled ? "text-gray-400" : "text-primary"
-                      }`}
+                      className={`h-5 w-5 ${action.disabled ? "text-gray-400" : "text-primary"}`}
                       aria-hidden="true"
                     />
                   </div>
@@ -195,9 +185,7 @@ export default function QuickActions({ session }: QuickActionsProps) {
               <CardContent>
                 <CardDescription className="text-sm">{action.description}</CardDescription>
                 {action.disabled && (
-                  <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">
-                    Wymaga uzupełnienia profilu
-                  </p>
+                  <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">Wymaga uzupełnienia profilu</p>
                 )}
               </CardContent>
             </Card>

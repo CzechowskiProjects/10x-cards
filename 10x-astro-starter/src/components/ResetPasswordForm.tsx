@@ -69,7 +69,7 @@ export default function ResetPasswordForm({ token: tokenProp, type: typeProp }: 
       const hash = window.location.hash.substring(1); // Remove #
       if (hash) {
         const hashParams = new URLSearchParams(hash);
-        
+
         // Check for errors first
         const hashError = hashParams.get("error");
         if (hashError) {

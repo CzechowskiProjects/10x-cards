@@ -6,12 +6,7 @@ import { useProfileCheck } from "@/lib/hooks/useProfileCheck";
 import ProfileStatusAlert from "@/components/ProfileStatusAlert";
 import TextareaWithCounter from "@/components/TextareaWithCounter";
 import GenerateButton from "@/components/GenerateButton";
-import type {
-  ProfileDTO,
-  GeneratePlanResponseDTO,
-  ErrorResponseDTO,
-  GeneratePlanCommand,
-} from "@/types";
+import type { ProfileDTO, GeneratePlanResponseDTO, ErrorResponseDTO, GeneratePlanCommand } from "@/types";
 import { USER_INPUT_CONSTRAINTS as INPUT_CONSTRAINTS, TITLE_CONSTRAINTS } from "@/types";
 
 /**
@@ -59,21 +54,14 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
   const userId = session?.user?.id;
 
   // Check profile completeness
-  const { profile, isComplete: isProfileComplete } = useProfileCheck(
-    supabase,
-    userId,
-    initialProfile
-  );
+  const { profile, isComplete: isProfileComplete } = useProfileCheck(supabase, userId, initialProfile);
 
   /**
    * Validates user input length
    */
   const validateInput = (input: string): boolean => {
     const trimmed = input.trim();
-    return (
-      trimmed.length >= INPUT_CONSTRAINTS.MIN_LENGTH &&
-      trimmed.length <= INPUT_CONSTRAINTS.MAX_LENGTH
-    );
+    return trimmed.length >= INPUT_CONSTRAINTS.MIN_LENGTH && trimmed.length <= INPUT_CONSTRAINTS.MAX_LENGTH;
   };
 
   /**
@@ -81,10 +69,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
    */
   const validateTitle = (title: string): boolean => {
     const trimmed = title.trim();
-    return (
-      trimmed.length >= TITLE_CONSTRAINTS.MIN_LENGTH &&
-      trimmed.length <= TITLE_CONSTRAINTS.MAX_LENGTH
-    );
+    return trimmed.length >= TITLE_CONSTRAINTS.MIN_LENGTH && trimmed.length <= TITLE_CONSTRAINTS.MAX_LENGTH;
   };
 
   /**
@@ -298,11 +283,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
       </div>
 
       {/* Generate Button */}
-      <GenerateButton
-        onClick={handleGenerate}
-        disabled={isGenerateDisabled}
-        isLoading={isGenerating}
-      />
+      <GenerateButton onClick={handleGenerate} disabled={isGenerateDisabled} isLoading={isGenerating} />
 
       {/* Loading State - will be implemented in next step */}
       {isGenerating && (
@@ -327,13 +308,9 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
       {generatedPlan && (
         <div className="space-y-4">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-              {planTitle.trim()}
-            </h2>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">{planTitle.trim()}</h2>
             <div className="prose dark:prose-invert max-w-none">
-              <pre className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">
-                {generatedPlan.plan}
-              </pre>
+              <pre className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{generatedPlan.plan}</pre>
             </div>
           </div>
           <button

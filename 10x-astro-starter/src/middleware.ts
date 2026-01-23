@@ -21,13 +21,15 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
         data: { session: fetchedSession },
         error: sessionError,
       } = await supabase.auth.getSession();
-      
+
       // Handle invalid refresh token error gracefully
       if (sessionError) {
         // If refresh token is invalid, clear the session
-        if (sessionError.message?.includes("refresh_token_not_found") || 
-            sessionError.message?.includes("Invalid Refresh Token") ||
-            sessionError.message?.includes("Auth session missing")) {
+        if (
+          sessionError.message?.includes("refresh_token_not_found") ||
+          sessionError.message?.includes("Invalid Refresh Token") ||
+          sessionError.message?.includes("Auth session missing")
+        ) {
           // Clear invalid session from cookies
           const supabaseUrl = import.meta.env.SUPABASE_URL;
           const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
@@ -38,7 +40,10 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
         // Verify that the session is actually valid by checking if user exists
         if (fetchedSession) {
           try {
-            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            const {
+              data: { user },
+              error: userError,
+            } = await supabase.auth.getUser();
             if (userError || !user || user.id !== fetchedSession.user.id) {
               // Session is invalid - clear it
               const supabaseUrl = import.meta.env.SUPABASE_URL;

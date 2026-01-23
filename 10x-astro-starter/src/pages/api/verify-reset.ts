@@ -45,7 +45,7 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
       if (accessToken && refreshToken && type === "recovery") {
         // Token was already verified by Supabase - set the session and redirect to reset password page
         const supabase = getSupabaseClient(cookies);
-        
+
         const { error: sessionError } = await supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken,

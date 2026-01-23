@@ -5,13 +5,7 @@ import { toast } from "sonner";
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ProfileDTO, UpdateProfileCommand, ErrorResponseDTO } from "@/types";
@@ -81,10 +75,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
   /**
    * Validates a single profile field
    */
-  const validateProfileField = (
-    field: keyof UpdateProfileCommand,
-    value: string | undefined
-  ): string | null => {
+  const validateProfileField = (field: keyof UpdateProfileCommand, value: string | undefined): string | null => {
     if (!value) {
       return "To pole jest wymagane";
     }
@@ -123,7 +114,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     const allErrors: Record<string, string> = {};
     let isValid = true;
 
-    (Object.keys(formValues) as Array<keyof UpdateProfileCommand>).forEach((field) => {
+    (Object.keys(formValues) as (keyof UpdateProfileCommand)[]).forEach((field) => {
       const error = validateProfileField(field, formValues[field]);
       if (error) {
         allErrors[field] = error;
@@ -181,11 +172,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
         return;
       }
 
-      const { data, error: profileError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
+      const { data, error: profileError } = await supabase.from("profiles").select("*").eq("id", user.id).single();
 
       if (profileError) {
         // Handle specific error codes
@@ -219,7 +206,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
       setInitialValues(profileData);
     } catch (err) {
       const errorObj = err instanceof Error ? err : new Error(String(err));
-      
+
       // Handle network errors
       if (
         errorObj.message.includes("network") ||
@@ -332,7 +319,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
           // Try to extract field name from error message if possible
           const errorMessage = updateError.message || "";
           let fieldName: keyof UpdateProfileCommand | undefined;
-          
+
           // Try to identify which field has the error from the message
           if (errorMessage.includes("climate_zone")) {
             fieldName = "climate_zone";
@@ -343,7 +330,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
           } else if (errorMessage.includes("garden_size")) {
             fieldName = "garden_size";
           }
-          
+
           if (fieldName) {
             setErrors((prev) => ({
               ...prev,
@@ -353,7 +340,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
           } else {
             toast.error("Nieprawidłowa wartość w jednym z pól");
           }
-          
+
           // Re-validate form to show errors
           validateForm();
           // Rollback optimistic update
@@ -394,13 +381,13 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     } catch (err) {
       // Rollback optimistic update
       setFormValues(previousValues);
-      
+
       // Check if error was already handled
       if (error && error.code === "VALIDATION_ERROR") {
         // Error already handled above
         return;
       }
-      
+
       // Handle network errors
       const errorObj = err instanceof Error ? err : new Error(String(err));
       if (
@@ -557,7 +544,9 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
               <SelectTrigger
                 id="climate_zone"
                 aria-invalid={!!errors.climate_zone}
-                aria-describedby={errors.climate_zone ? "climate_zone-error climate_zone-description" : "climate_zone-description"}
+                aria-describedby={
+                  errors.climate_zone ? "climate_zone-error climate_zone-description" : "climate_zone-description"
+                }
                 aria-required="true"
                 className={errors.climate_zone ? "border-destructive focus-visible:ring-destructive/20" : ""}
               >
@@ -583,11 +572,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
 
           {/* Sunlight Field */}
           <div className="space-y-2">
-            <Label
-              htmlFor="sunlight"
-              className={errors.sunlight ? "text-destructive" : ""}
-              aria-required="true"
-            >
+            <Label htmlFor="sunlight" className={errors.sunlight ? "text-destructive" : ""} aria-required="true">
               {getFieldLabel("sunlight")}
               <span className="text-destructive ml-1" aria-label="wymagane">
                 *
@@ -627,11 +612,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
 
           {/* Soil Type Field */}
           <div className="space-y-2">
-            <Label
-              htmlFor="soil_type"
-              className={errors.soil_type ? "text-destructive" : ""}
-              aria-required="true"
-            >
+            <Label htmlFor="soil_type" className={errors.soil_type ? "text-destructive" : ""} aria-required="true">
               {getFieldLabel("soil_type")}
               <span className="text-destructive ml-1" aria-label="wymagane">
                 *
@@ -671,11 +652,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
 
           {/* Garden Size Field */}
           <div className="space-y-2">
-            <Label
-              htmlFor="garden_size"
-              className={errors.garden_size ? "text-destructive" : ""}
-              aria-required="true"
-            >
+            <Label htmlFor="garden_size" className={errors.garden_size ? "text-destructive" : ""} aria-required="true">
               {getFieldLabel("garden_size")}
               <span className="text-destructive ml-1" aria-label="wymagane">
                 *
@@ -689,7 +666,9 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
               <SelectTrigger
                 id="garden_size"
                 aria-invalid={!!errors.garden_size}
-                aria-describedby={errors.garden_size ? "garden_size-error garden_size-description" : "garden_size-description"}
+                aria-describedby={
+                  errors.garden_size ? "garden_size-error garden_size-description" : "garden_size-description"
+                }
                 aria-required="true"
                 className={errors.garden_size ? "border-destructive focus-visible:ring-destructive/20" : ""}
               >

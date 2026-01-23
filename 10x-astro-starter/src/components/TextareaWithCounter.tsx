@@ -153,16 +153,8 @@ export default function TextareaWithCounter({
           <span className={colorClasses[counterState.color]}>
             {counterState.current} / {counterState.max} znaków
           </span>
-          {isInvalid && (
-            <span className="text-red-500 text-xs">
-              (min. {minLength} znaków)
-            </span>
-          )}
-          {isOverLimit && (
-            <span className="text-red-500 text-xs font-medium">
-              Przekroczono limit!
-            </span>
-          )}
+          {isInvalid && <span className="text-red-500 text-xs">(min. {minLength} znaków)</span>}
+          {isOverLimit && <span className="text-red-500 text-xs font-medium">Przekroczono limit!</span>}
         </div>
         {counterState.percentage >= 80 && (
           <span className={`text-xs ${colorClasses[counterState.color]}`}>

@@ -24,7 +24,7 @@ export function getSupabaseClient(cookies?: AstroCookies): SupabaseClient<Databa
   if (cookies) {
     // Determine if we're in development mode
     const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
-    
+
     return createClient<Database>(supabaseUrl, supabaseAnonKey, {
       auth: {
         storage: {

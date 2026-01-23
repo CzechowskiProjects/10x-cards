@@ -77,8 +77,7 @@ export default function DeletePlanButton({ planId, planTitle, onDelete }: Delete
       setIsOpen(false);
       onDelete();
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Nie udało się usunąć planu";
+      const errorMessage = err instanceof Error ? err.message : "Nie udało się usunąć planu";
       toast.error(errorMessage);
     } finally {
       setIsDeleting(false);

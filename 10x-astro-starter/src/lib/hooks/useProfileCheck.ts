@@ -49,11 +49,7 @@ export function useProfileCheck(
       setIsLoading(true);
 
       try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", userId)
-          .single();
+        const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).single();
 
         if (error || !data) {
           setProfile(null);
