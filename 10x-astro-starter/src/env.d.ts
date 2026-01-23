@@ -21,7 +21,6 @@ interface ImportMetaEnv {
   readonly PUBLIC_SUPABASE_ANON_KEY: string;
   readonly OPENROUTER_API_KEY: string;
   readonly GEMINI_API_KEY: string;
-  readonly DEV_MODE?: string; // Set to "true" to enable dev mode (bypasses auth)
   // more env variables...
 }
 

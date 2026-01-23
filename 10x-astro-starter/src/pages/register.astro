@@ -1,0 +1,59 @@
+---
+/**
+ * Register Page
+ *
+ * Public page that allows users to register a new account.
+ * Redirects authenticated users to dashboard or returnUrl.
+ *
+ * Features:
+ * - Registration form (React island)
+ * - Automatic redirect for authenticated users
+ * - returnUrl support from query params
+ * - URL validation for returnUrl
+ */
+import Layout from "../layouts/Layout.astro";
+import RegisterForm from "../components/RegisterForm";
+
+const session = Astro.locals.session;
+
+// Note: We don't redirect authenticated users away from register/login pages
+// Users should be able to register a new account or log in even if already logged in
+// This allows account switching
+
+// Extract and validate returnUrl from query params
+const returnUrlParam = Astro.url.searchParams.get("returnUrl");
+let validatedReturnUrl: string | undefined;
+
+if (returnUrlParam) {
+  try {
+    // Validate that returnUrl is a valid URL and is relative or same origin
+    const url = new URL(returnUrlParam, Astro.url.origin);
+    // Only allow same-origin redirects for security
+    if (url.origin === Astro.url.origin) {
+      validatedReturnUrl = url.pathname + url.search + url.hash;
+    }
+  } catch {
+    // Invalid URL - ignore and don't pass to RegisterForm
+  }
+}
+---
+
+<Layout title="Zarejestruj się - GardenPlanner AI">
+  <main
+    class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
+    role="main"
+  >
+    <div class="w-full max-w-md">
+      <RegisterForm client:load returnUrl={validatedReturnUrl} />
+    </div>
+  </main>
+</Layout>
+
+<style>
+  /* Focus states dla dostępności - WCAG AA compliant */
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+</style>

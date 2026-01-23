@@ -16,6 +16,7 @@
 import Layout from "../../layouts/Layout.astro";
 import { getSupabaseClient } from "../../db/supabase.client.ts";
 import { isProfileComplete } from "../../types.ts";
+import { getSupabaseAuthCookieKey } from "../../lib/utils/supabase-cookies.ts";
 
 // Get query parameters
 const code = Astro.url.searchParams.get("code");
@@ -56,6 +57,61 @@ try {
   // Weryfikacja obecności sesji i użytkownika
   if (!userId) {
     return Astro.redirect("/login?error=session_failed", 302);
+  }
+
+  // Explicitly set the session to ensure it's saved to cookies
+  // exchangeCodeForSession may not automatically call setItem in custom storage
+  const { error: setSessionError } = await supabase.auth.setSession(session);
+  if (setSessionError) {
+    // Continue anyway - we'll manually save it
+  }
+
+  // Manually save session to cookies since Supabase SDK may not call setItem
+  // We need to use the same Supabase client's storage to ensure consistency
+  // Force the storage to save by calling setSession again and then manually triggering storage
+  const supabaseUrl = import.meta.env.SUPABASE_URL;
+  const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
+  
+  // Supabase stores the full session object as JSON
+  // We need to stringify the entire session object
+  const sessionJson = JSON.stringify({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_at: session.expires_at,
+    expires_in: session.expires_in,
+    token_type: session.token_type,
+    user: session.user,
+  });
+  
+  // Determine if we're in development mode
+  const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
+  
+  // Save to cookie using the same method as storage adapter
+  Astro.cookies.set(cookieKey, sessionJson, {
+    httpOnly: true,
+    secure: !isDev,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+  });
+  
+  // Also try to trigger setItem through the storage adapter by accessing it
+  // This ensures Supabase SDK knows about the session
+  try {
+    // Create a new client instance to trigger storage.setItem
+    const tempClient = getSupabaseClient(Astro.cookies);
+    await tempClient.auth.setSession(session);
+  } catch (e) {
+    if (import.meta.env.DEV) {
+      console.warn("Failed to trigger storage via setSession:", e);
+    }
+  }
+
+  // Verify that session was saved to cookies by checking if we can retrieve it
+  // This ensures the session is persisted before redirecting
+  const { data: sessionCheck } = await supabase.auth.getSession();
+  if (!sessionCheck.session) {
+    return Astro.redirect("/login?error=session_not_saved", 302);
   }
 
   // Krok 4: Implementacja pobrania profilu użytkownika

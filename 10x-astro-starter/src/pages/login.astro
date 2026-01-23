@@ -16,27 +16,9 @@ import LoginForm from "../components/LoginForm";
 
 const session = Astro.locals.session;
 
-// If user is already authenticated, redirect to dashboard or returnUrl
-if (session !== null) {
-  const returnUrl = Astro.url.searchParams.get("returnUrl");
-
-  // Validate returnUrl if provided
-  let redirectUrl = "/dashboard";
-  if (returnUrl) {
-    try {
-      // Validate that returnUrl is a valid URL and is relative or same origin
-      const url = new URL(returnUrl, Astro.url.origin);
-      // Only allow same-origin redirects for security
-      if (url.origin === Astro.url.origin) {
-        redirectUrl = url.pathname + url.search + url.hash;
-      }
-    } catch {
-      // Invalid URL - ignore and use default dashboard
-    }
-  }
-
-  return Astro.redirect(redirectUrl, 302);
-}
+// Note: We don't redirect authenticated users away from register/login pages
+// Users should be able to register a new account or log in even if already logged in
+// This allows account switching
 
 // Extract and validate returnUrl from query params
 const returnUrlParam = Astro.url.searchParams.get("returnUrl");
@@ -63,15 +45,6 @@ if (returnUrlParam) {
   >
     <div class="w-full max-w-md">
       <LoginForm client:load returnUrl={validatedReturnUrl} />
-      <div class="mt-6 text-center">
-        <a
-          href="/"
-          class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 transition-colors"
-          aria-label="Powrót do strony głównej"
-        >
-          ← Powrót do strony głównej
-        </a>
-      </div>
     </div>
   </main>
 </Layout>

@@ -69,7 +69,9 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        throw new Error("User not authenticated");
+        // User is not authenticated - redirect to login
+        window.location.href = "/login?returnUrl=/dashboard";
+        return;
       }
 
       const { data, error: profileError } = await supabase
@@ -79,13 +81,27 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
         .single();
 
       if (profileError) {
-        // Handle 404 (profile not found)
+        // Handle 404 (profile not found) - create profile automatically
         if (profileError.code === "PGRST116") {
-          setError({
-            error: "Profil nie został znaleziony",
-            code: "NOT_FOUND",
-          });
-          toast.error("Profil nie został znaleziony. Utwórz profil.");
+          // Profile doesn't exist - create it automatically
+          const { data: newProfile, error: createError } = await supabase
+            .from("profiles")
+            .insert({ id: user.id })
+            .select()
+            .single();
+
+          if (createError) {
+            setError({
+              error: "Nie udało się utworzyć profilu",
+              code: "CREATE_ERROR",
+              details: { originalError: createError },
+            });
+            toast.error("Nie udało się utworzyć profilu. Spróbuj ponownie.");
+            return;
+          }
+
+          setProfile(newProfile);
+          toast.success("Profil został utworzony automatycznie");
           return;
         }
         throw profileError;
@@ -114,6 +130,11 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
 
   // Load profile on mount
   useEffect(() => {
+    // If no session, redirect immediately
+    if (!session) {
+      window.location.href = "/login?returnUrl=/dashboard";
+      return;
+    }
     loadProfile();
   }, [session, supabase]);
 

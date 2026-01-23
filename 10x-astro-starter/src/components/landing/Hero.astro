@@ -42,7 +42,7 @@ const { isAuthenticated = false } = Astro.props;
       Rozpocznij
     </a>
     {
-      isAuthenticated && (
+      isAuthenticated ? (
         <a
           href="/dashboard"
           class="inline-flex items-center justify-center px-8 py-4 text-lg font-semibold text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 border-2 border-gray-400 dark:border-gray-500 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-600 dark:focus-visible:outline-gray-400 transition-all duration-200 min-h-[44px] min-w-[200px] active:scale-95"
@@ -50,7 +50,7 @@ const { isAuthenticated = false } = Astro.props;
         >
           Przejdź do dashboardu
         </a>
-      )
+      ) : null
     }
   </div>
 </section>

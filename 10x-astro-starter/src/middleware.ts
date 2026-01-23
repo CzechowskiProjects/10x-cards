@@ -2,6 +2,7 @@ import type { MiddlewareHandler } from "astro";
 import type { Session } from "@supabase/supabase-js";
 
 import { getSupabaseClient } from "./db/supabase.client.ts";
+import { getSupabaseAuthCookieKey } from "./lib/utils/supabase-cookies.ts";
 
 /**
  * Middleware handler that initializes Supabase client and user session.
@@ -9,61 +10,61 @@ import { getSupabaseClient } from "./db/supabase.client.ts";
  * This middleware:
  * - Creates a Supabase client with cookie-based authentication
  * - Retrieves the current user session from Supabase Auth
- * - In dev mode, creates a mock session if no real session exists
  * - Makes both available via context.locals for use in API routes and pages
  */
 export const onRequest: MiddlewareHandler = async (context, next) => {
-  // Check if dev mode is enabled
-  const isDevMode =
-    import.meta.env.DEV_MODE === "true" ||
-    ((import.meta.env.DEV || import.meta.env.MODE === "development") && import.meta.env.DEV_MODE !== "false");
-
   try {
     const supabase = getSupabaseClient(context.cookies);
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    let session = null;
+    try {
+      const {
+        data: { session: fetchedSession },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      
+      // Handle invalid refresh token error gracefully
+      if (sessionError) {
+        // If refresh token is invalid, clear the session
+        if (sessionError.message?.includes("refresh_token_not_found") || 
+            sessionError.message?.includes("Invalid Refresh Token") ||
+            sessionError.message?.includes("Auth session missing")) {
+          // Clear invalid session from cookies
+          const supabaseUrl = import.meta.env.SUPABASE_URL;
+          const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
+          context.cookies.delete(cookieKey, { path: "/" });
+        }
+        session = null;
+      } else {
+        // Verify that the session is actually valid by checking if user exists
+        if (fetchedSession) {
+          try {
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError || !user || user.id !== fetchedSession.user.id) {
+              // Session is invalid - clear it
+              const supabaseUrl = import.meta.env.SUPABASE_URL;
+              const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
+              context.cookies.delete(cookieKey, { path: "/" });
+              session = null;
+            } else {
+              session = fetchedSession;
+            }
+          } catch (userError) {
+            // Error validating user - clear session
+            const supabaseUrl = import.meta.env.SUPABASE_URL;
+            const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
+            context.cookies.delete(cookieKey, { path: "/" });
+            session = null;
+          }
+        } else {
+          session = null;
+        }
+      }
+    } catch (sessionError) {
+      session = null;
+    }
 
     context.locals.supabase = supabase;
-
-    // In dev mode, create a mock session if no real session exists
-    if (isDevMode && !session) {
-      // Check if dev-login cookie is set (indicates user wants to use dev mode)
-      const devLoginCookie = context.cookies.get("dev-login");
-      if (devLoginCookie?.value === "true") {
-        // Create a mock session object
-        const mockSession: Session = {
-          access_token: "dev-mock-token",
-          refresh_token: "dev-mock-refresh-token",
-          expires_in: 3600,
-          expires_at: Math.floor(Date.now() / 1000) + 3600,
-          token_type: "bearer",
-          user: {
-            id: "dev-test-user-id",
-            aud: "authenticated",
-            role: "authenticated",
-            email: "dev@example.com",
-            email_confirmed_at: new Date().toISOString(),
-            phone: "",
-            confirmed_at: new Date().toISOString(),
-            last_sign_in_at: new Date().toISOString(),
-            app_metadata: {},
-            user_metadata: {
-              full_name: "Dev Test User",
-            },
-            identities: [],
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            is_anonymous: false,
-          },
-        };
-        context.locals.session = mockSession;
-      } else {
-        context.locals.session = null;
-      }
-    } else {
-      context.locals.session = session;
-    }
+    context.locals.session = session;
   } catch (error) {
     console.error("Failed to initialize Supabase client:", error);
     // Continue without Supabase if env vars are missing

@@ -16,13 +16,33 @@ import Layout from "../layouts/Layout.astro";
 import ProfileStatusCard from "../components/ProfileStatusCard";
 import QuickActions from "../components/QuickActions";
 import PlansSummary from "../components/PlansSummary";
+import LogoutButton from "../components/LogoutButton";
 
 const session = Astro.locals.session;
 
 // If user is not authenticated, redirect to login with returnUrl
-if (session === null) {
+// Check for null, undefined, or missing user to be more robust
+// Also verify that the session is valid by checking if user exists
+if (!session || !session.user || !session.user.id || !session.access_token) {
   const returnUrl = `/dashboard${Astro.url.search}`;
   return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+}
+
+// Additional validation: verify session is still valid by checking with Supabase
+const supabase = Astro.locals.supabase;
+if (supabase) {
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user || user.id !== session.user.id) {
+      // Session is invalid or user doesn't match - redirect to login
+      const returnUrl = `/dashboard${Astro.url.search}`;
+      return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+    }
+  } catch (err) {
+    // Error validating session - redirect to login
+    const returnUrl = `/dashboard${Astro.url.search}`;
+    return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+  }
 }
 
 // Extract user ID from session for passing to components
@@ -36,9 +56,14 @@ const userId = session.user.id;
   >
     <div class="max-w-7xl mx-auto space-y-8">
       <!-- Dashboard Header -->
-      <div class="text-center space-y-2">
-        <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
-        <p class="text-gray-600 dark:text-gray-400">Zarządzaj swoim ogrodem i planami</p>
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-center sm:text-left space-y-2 flex-1">
+          <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
+          <p class="text-gray-600 dark:text-gray-400">Zarządzaj swoim ogrodem i planami</p>
+        </div>
+        <div class="flex-shrink-0">
+          <LogoutButton client:load />
+        </div>
       </div>
 
       <!-- Profile Status Card -->

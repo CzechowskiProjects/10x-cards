@@ -22,6 +22,9 @@ export function getSupabaseClient(cookies?: AstroCookies): SupabaseClient<Databa
 
   // Create client with cookie-based auth if cookies are provided
   if (cookies) {
+    // Determine if we're in development mode
+    const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
+    
     return createClient<Database>(supabaseUrl, supabaseAnonKey, {
       auth: {
         storage: {
@@ -31,13 +34,14 @@ export function getSupabaseClient(cookies?: AstroCookies): SupabaseClient<Databa
           setItem: (key: string, value: string) => {
             cookies.set(key, value, {
               httpOnly: true,
-              secure: true,
+              secure: !isDev, // Only use secure cookies in production
               sameSite: "lax",
               path: "/",
+              maxAge: 60 * 60 * 24 * 7, // 7 days
             });
           },
           removeItem: (key: string) => {
-            cookies.delete(key);
+            cookies.delete(key, { path: "/" });
           },
         },
       },

@@ -34,49 +34,8 @@ export const prerender = false;
  * - 504: AI request timeout
  */
 export const POST: APIRoute = async ({ request, locals }) => {
-  // Development mode: allow testing without authentication
-  // In dev mode (npm run dev), authentication is bypassed by default
-  // Set DEV_MODE=false in .env to disable this behavior
-  // Note: import.meta.env.DEV is automatically true when running `npm run dev`
-  // Also check for explicit DEV_MODE=true for cases where DEV might not be set
-  const isDevMode =
-    import.meta.env.DEV_MODE === "true" ||
-    ((import.meta.env.DEV || import.meta.env.MODE === "development") && import.meta.env.DEV_MODE !== "false");
-
   // Step 1: Authentication check
-  // In dev mode, skip authentication if no session is present
   if (!locals.session) {
-    if (!isDevMode) {
-      const errorResponse: ErrorResponseDTO = {
-        error: "Unauthorized",
-        code: "AUTH_REQUIRED",
-      };
-      return new Response(JSON.stringify(errorResponse), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    // In dev mode without session, continue with mock profile
-  }
-
-  // In dev mode, create a mock profile for testing
-  let userId: string;
-  let profile: Parameters<typeof generateGardenPlan>[0];
-
-  if (isDevMode && !locals.session) {
-    // Mock profile for development testing
-    userId = "dev-test-user-id";
-    profile = {
-      id: userId,
-      climate_zone: "6a",
-      sunlight: "full_sun",
-      soil_type: "loam",
-      garden_size: "medium",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    } as Parameters<typeof generateGardenPlan>[0];
-  } else if (!locals.session) {
-    // This should not happen due to check above, but TypeScript needs it
     const errorResponse: ErrorResponseDTO = {
       error: "Unauthorized",
       code: "AUTH_REQUIRED",
@@ -85,9 +44,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });
-  } else {
-    userId = locals.session.user.id;
   }
+
+  const userId = locals.session.user.id;
 
   // Step 2: Parse and validate request body
   let body: unknown;
@@ -128,27 +87,25 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const { user_input } = validatedData;
 
-  // Step 4: Fetch user profile (skip in dev mode with mock profile)
-  if (!isDevMode || locals.session) {
-    const { data: fetchedProfile, error: profileError } = await locals.supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .single();
+  // Step 4: Fetch user profile
+  const { data: fetchedProfile, error: profileError } = await locals.supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .single();
 
-    if (profileError || !fetchedProfile) {
-      const errorResponse: ErrorResponseDTO = {
-        error: "Profile not found",
-        code: "PROFILE_NOT_FOUND",
-      };
-      return new Response(JSON.stringify(errorResponse), {
-        status: 404,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    profile = fetchedProfile;
+  if (profileError || !fetchedProfile) {
+    const errorResponse: ErrorResponseDTO = {
+      error: "Profile not found",
+      code: "PROFILE_NOT_FOUND",
+    };
+    return new Response(JSON.stringify(errorResponse), {
+      status: 404,
+      headers: { "Content-Type": "application/json" },
+    });
   }
+
+  const profile = fetchedProfile;
 
   // Step 5: Check profile completeness
   if (!isProfileComplete(profile)) {
@@ -163,25 +120,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
   }
 
-  // Step 6: Check rate limit (skip in dev mode)
-  if (!isDevMode) {
-    const rateLimit = checkRateLimit(userId);
-    if (!rateLimit.allowed) {
-      const errorResponse: ErrorResponseDTO = {
-        error: "Rate limit exceeded. Please try again in a few minutes.",
-        code: "RATE_LIMIT_EXCEEDED",
-        details: {
-          retry_after: rateLimit.retryAfter,
-        },
-      };
-      return new Response(JSON.stringify(errorResponse), {
-        status: 429,
-        headers: {
-          "Content-Type": "application/json",
-          "Retry-After": String(rateLimit.retryAfter || 60),
-        },
-      });
-    }
+  // Step 6: Check rate limit
+  const rateLimit = checkRateLimit(userId);
+  if (!rateLimit.allowed) {
+    const errorResponse: ErrorResponseDTO = {
+      error: "Rate limit exceeded. Please try again in a few minutes.",
+      code: "RATE_LIMIT_EXCEEDED",
+      details: {
+        retry_after: rateLimit.retryAfter,
+      },
+    };
+    return new Response(JSON.stringify(errorResponse), {
+      status: 429,
+      headers: {
+        "Content-Type": "application/json",
+        "Retry-After": String(rateLimit.retryAfter || 60),
+      },
+    });
   }
 
   // Step 7: Generate plan using AI
