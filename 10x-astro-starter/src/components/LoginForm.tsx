@@ -46,6 +46,14 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
   }, [supabaseClient]);
 
   /**
+   * Handles dev mode login bypass
+   */
+  const handleDevLogin = () => {
+    const url = returnUrl || "/dashboard";
+    window.location.href = `/auth/dev-login?returnUrl=${encodeURIComponent(url)}`;
+  };
+
+  /**
    * Handles Google OAuth login
    */
   const handleGoogleLogin = async () => {
@@ -189,6 +197,24 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
       <p className="text-sm text-center text-gray-500 dark:text-gray-400">
         Po kliknięciu zostaniesz przekierowany do Google w celu autoryzacji
       </p>
+
+      {/* Dev mode bypass - only shown in development */}
+      {(import.meta.env.DEV || import.meta.env.DEV_MODE === "true") && (
+        <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+          <Button
+            type="button"
+            onClick={handleDevLogin}
+            variant="outline"
+            className="w-full"
+            aria-label="Pomiń logowanie (tryb deweloperski)"
+          >
+            🚀 Pomiń logowanie (Dev Mode)
+          </Button>
+          <p className="text-xs text-center text-gray-400 dark:text-gray-500 mt-2">
+            Tylko w trybie deweloperskim
+          </p>
+        </div>
+      )}
     </div>
   );
 }

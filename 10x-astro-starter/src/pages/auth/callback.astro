@@ -1,0 +1,141 @@
+---
+/**
+ * Auth Callback Page
+ *
+ * Handles OAuth callback from Google authentication.
+ * Processes the authorization code, verifies user session, checks profile completeness,
+ * and redirects to appropriate view (profile if incomplete, dashboard if complete).
+ *
+ * Features:
+ * - OAuth code exchange for session token
+ * - User session verification
+ * - Profile completeness check
+ * - Automatic redirect based on profile status
+ * - Error handling for OAuth failures
+ */
+import Layout from "../../layouts/Layout.astro";
+import { getSupabaseClient } from "../../db/supabase.client.ts";
+import { isProfileComplete } from "../../types.ts";
+
+// Get query parameters
+const code = Astro.url.searchParams.get("code");
+const error = Astro.url.searchParams.get("error");
+
+// Krok 2: Implementacja logiki przetwarzania OAuth
+// Sprawdzenie błędu OAuth z Google
+if (error) {
+  // Przekierowanie do strony logowania z informacją o błędzie
+  return Astro.redirect(`/login?error=oauth_error&details=${encodeURIComponent(error)}`, 302);
+}
+
+// Sprawdzenie obecności kodu OAuth
+if (!code) {
+  // Brak kodu - przekierowanie do strony logowania
+  return Astro.redirect("/login?error=missing_code", 302);
+}
+
+// Krok 3: Implementacja wymiany kodu na token
+try {
+  // Utworzenie Supabase client z cookies
+  const supabase = getSupabaseClient(Astro.cookies);
+
+  // Wymiana kodu OAuth na token sesji
+  const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+
+  // Obsługa błędu wymiany kodu
+  if (exchangeError || !data.session) {
+    if (import.meta.env.DEV) {
+      console.error("Failed to exchange code for session:", exchangeError);
+    }
+    return Astro.redirect("/login?error=invalid_code", 302);
+  }
+
+  const session = data.session;
+  const userId = session.user.id;
+
+  // Weryfikacja obecności sesji i użytkownika
+  if (!userId) {
+    return Astro.redirect("/login?error=session_failed", 302);
+  }
+
+  // Krok 4: Implementacja pobrania profilu użytkownika
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("*").eq("id", userId).single();
+
+  // Obsługa błędu pobrania profilu
+  if (profileError || !profile) {
+    if (import.meta.env.DEV) {
+      console.error("Failed to fetch profile:", profileError);
+    }
+    // Jeśli profil nie istnieje (np. trigger nie zadziałał), przekieruj do profilu
+    return Astro.redirect("/profile?returnUrl=/dashboard", 302);
+  }
+
+  // Krok 5: Implementacja sprawdzania kompletności profilu
+  if (!isProfileComplete(profile)) {
+    // Profil niekompletny - przekierowanie do strony profilu
+    return Astro.redirect("/profile?returnUrl=/dashboard", 302);
+  }
+
+  // Krok 6: Implementacja logiki przekierowania z walidacją returnUrl
+  // Sprawdzenie returnUrl z query params (opcjonalnie)
+  const returnUrlParam = Astro.url.searchParams.get("returnUrl");
+  let redirectUrl = "/dashboard";
+
+  if (returnUrlParam) {
+    try {
+      // Walidacja że returnUrl jest wewnętrznym URL (zabezpieczenie przed open redirect)
+      const url = new URL(returnUrlParam, Astro.url.origin);
+      // Tylko zezwól na redirecty w obrębie tej samej domeny
+      if (url.origin === Astro.url.origin) {
+        redirectUrl = url.pathname + url.search + url.hash;
+      }
+    } catch {
+      // Nieprawidłowy URL - użyj domyślnego dashboard
+      redirectUrl = "/dashboard";
+    }
+  }
+
+  // Przekierowanie do dashboard (lub returnUrl jeśli prawidłowy)
+  return Astro.redirect(redirectUrl, 302);
+} catch (err) {
+  // Obsługa nieoczekiwanych błędów
+  if (import.meta.env.DEV) {
+    console.error("Unexpected error in auth callback:", err);
+  }
+  return Astro.redirect("/login?error=unexpected_error", 302);
+}
+---
+
+<Layout title="Przetwarzanie autoryzacji - GardenPlanner AI">
+  <main
+    class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
+    role="main"
+    aria-live="polite"
+    aria-busy="true"
+  >
+    <div class="w-full max-w-md text-center">
+      <div class="mb-6">
+        <div
+          class="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-green-600 border-r-transparent"
+          role="status"
+          aria-label="Przetwarzanie autoryzacji"
+        >
+        </div>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Przetwarzanie autoryzacji...</h1>
+      <p class="text-gray-600 dark:text-gray-400">Proszę czekać, trwa weryfikacja Twojego konta.</p>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .animate-spin {
+    animation: spin 1s linear infinite;
+  }
+</style>
