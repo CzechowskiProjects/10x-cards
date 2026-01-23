@@ -12,7 +12,7 @@ import type {
   ErrorResponseDTO,
   GeneratePlanCommand,
 } from "@/types";
-import { USER_INPUT_CONSTRAINTS as INPUT_CONSTRAINTS } from "@/types";
+import { USER_INPUT_CONSTRAINTS as INPUT_CONSTRAINTS, TITLE_CONSTRAINTS } from "@/types";
 
 /**
  * Props for GeneratorForm component
@@ -45,8 +45,10 @@ interface GeneratorFormProps {
  * ```
  */
 export default function GeneratorForm({ session, initialProfile }: GeneratorFormProps) {
+  const [planTitle, setPlanTitle] = useState<string>("");
   const [userInput, setUserInput] = useState<string>("");
   const [isValid, setIsValid] = useState<boolean>(false);
+  const [isTitleValid, setIsTitleValid] = useState<boolean>(false);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generatedPlan, setGeneratedPlan] = useState<GeneratePlanResponseDTO | null>(null);
   const [error, setError] = useState<ErrorResponseDTO | null>(null);
@@ -75,6 +77,29 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
   };
 
   /**
+   * Validates plan title length
+   */
+  const validateTitle = (title: string): boolean => {
+    const trimmed = title.trim();
+    return (
+      trimmed.length >= TITLE_CONSTRAINTS.MIN_LENGTH &&
+      trimmed.length <= TITLE_CONSTRAINTS.MAX_LENGTH
+    );
+  };
+
+  /**
+   * Handles plan title change with real-time validation
+   */
+  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPlanTitle(value);
+    setIsTitleValid(validateTitle(value));
+    if (error) {
+      setError(null);
+    }
+  };
+
+  /**
    * Handles input change with real-time validation
    */
   const handleInputChange = (value: string) => {
@@ -96,6 +121,16 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
    * Handles form submission - generates plan via API
    */
   const handleGenerate = async () => {
+    // Validate title
+    const trimmedTitle = planTitle.trim();
+    if (!validateTitle(trimmedTitle)) {
+      setError({
+        error: `Nazwa planu musi mieć od ${TITLE_CONSTRAINTS.MIN_LENGTH} do ${TITLE_CONSTRAINTS.MAX_LENGTH} znaków`,
+        code: "VALIDATION_ERROR",
+      });
+      return;
+    }
+
     // Validate input
     const trimmedInput = userInput.trim();
     if (!validateInput(trimmedInput)) {
@@ -187,7 +222,8 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
       const { data, error: saveError } = await supabase
         .from("plans")
         .insert({
-          title: generatedPlan.title,
+          user_id: userId,
+          title: planTitle.trim(),
           user_input: userInput.trim(),
           ai_response: generatedPlan.plan,
         })
@@ -213,7 +249,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
   };
 
   // Determine if generate button should be disabled
-  const isGenerateDisabled = !isValid || !isProfileComplete || isGenerating;
+  const isGenerateDisabled = !isValid || !isTitleValid || !isProfileComplete || isGenerating;
 
   return (
     <div className="space-y-6">
@@ -229,6 +265,26 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
 
       {/* Input Form */}
       <div className="space-y-4">
+        {/* Plan Title Input */}
+        <div>
+          <label htmlFor="plan-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Nazwa planu
+          </label>
+          <input
+            id="plan-title"
+            type="text"
+            value={planTitle}
+            onChange={handleTitleChange}
+            disabled={isGenerating}
+            placeholder="Np. Mój ogród warzywny 2026"
+            maxLength={TITLE_CONSTRAINTS.MAX_LENGTH}
+            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:bg-gray-100 dark:disabled:bg-gray-700 disabled:cursor-not-allowed"
+          />
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {planTitle.trim().length}/{TITLE_CONSTRAINTS.MAX_LENGTH} znaków (min. {TITLE_CONSTRAINTS.MIN_LENGTH})
+          </p>
+        </div>
+
         <label htmlFor="garden-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           Opisz swoje oczekiwania dotyczące ogrodu
         </label>
@@ -272,7 +328,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
         <div className="space-y-4">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-              {generatedPlan.title}
+              {planTitle.trim()}
             </h2>
             <div className="prose dark:prose-invert max-w-none">
               <pre className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">

@@ -46,6 +46,7 @@ export interface UpdateProfileCommand {
   sunlight?: SunlightOption;
   soil_type?: SoilType;
   garden_size?: GardenSize;
+  display_name?: string;
 }
 
 /**

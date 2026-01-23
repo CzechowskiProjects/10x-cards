@@ -94,7 +94,9 @@ export default function PlansList({ session }: PlansListProps) {
 
   // Load plans on mount
   useEffect(() => {
-    loadPlans();
+    if (session && supabase) {
+      loadPlans();
+    }
   }, [session, supabase]);
 
   /**
@@ -102,6 +104,44 @@ export default function PlansList({ session }: PlansListProps) {
    */
   const handlePlanNavigate = (planId: string) => {
     window.location.href = `/plans/${planId}`;
+  };
+
+  /**
+   * Handles navigation to plan edit
+   */
+  const handlePlanEdit = (planId: string) => {
+    window.location.href = `/plans/${planId}?edit=true`;
+  };
+
+  /**
+   * Handles plan deletion
+   */
+  const handlePlanDelete = async (planId: string) => {
+    const plan = plans.find((p) => p.id === planId);
+    if (!plan) return;
+
+    const confirmed = window.confirm(`Czy na pewno chcesz usunąć plan "${plan.title}"?`);
+    if (!confirmed) return;
+
+    if (!supabase) {
+      toast.error("Brak połączenia z bazą danych");
+      return;
+    }
+
+    try {
+      const { error: deleteError } = await supabase.from("plans").delete().eq("id", planId);
+
+      if (deleteError) {
+        throw deleteError;
+      }
+
+      // Remove plan from local state
+      setPlans((prev) => prev.filter((p) => p.id !== planId));
+      toast.success("Plan został usunięty");
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Nie udało się usunąć planu";
+      toast.error(errorMessage);
+    }
   };
 
   // Loading state
@@ -184,7 +224,13 @@ export default function PlansList({ session }: PlansListProps) {
         aria-label="Lista planów ogrodu"
       >
         {plans.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} onNavigate={handlePlanNavigate} />
+          <PlanCard
+            key={plan.id}
+            plan={plan}
+            onNavigate={handlePlanNavigate}
+            onEdit={handlePlanEdit}
+            onDelete={handlePlanDelete}
+          />
         ))}
       </div>
     </div>

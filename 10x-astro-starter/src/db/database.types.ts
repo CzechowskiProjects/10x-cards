@@ -62,6 +62,7 @@ export interface Database {
         Row: {
           climate_zone: string | null;
           created_at: string;
+          display_name: string | null;
           garden_size: string | null;
           id: string;
           soil_type: string | null;
@@ -71,6 +72,7 @@ export interface Database {
         Insert: {
           climate_zone?: string | null;
           created_at?: string;
+          display_name?: string | null;
           garden_size?: string | null;
           id: string;
           soil_type?: string | null;
@@ -80,6 +82,7 @@ export interface Database {
         Update: {
           climate_zone?: string | null;
           created_at?: string;
+          display_name?: string | null;
           garden_size?: string | null;
           id?: string;
           soil_type?: string | null;

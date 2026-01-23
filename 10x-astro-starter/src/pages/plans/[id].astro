@@ -11,9 +11,9 @@
  * - Redirect to login if not authenticated
  * - Redirect to 404 if plan not found or user doesn't own it
  */
-import Layout from "../../../layouts/Layout.astro";
-import PlanDetails from "../../../components/PlanDetails";
-import LogoutButton from "../../../components/LogoutButton";
+import Layout from "../../layouts/Layout.astro";
+import PlanDetails from "../../components/PlanDetails";
+import LogoutButton from "../../components/LogoutButton";
 
 const session = Astro.locals.session;
 const planId = Astro.params.id;
