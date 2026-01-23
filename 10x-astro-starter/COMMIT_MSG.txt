@@ -1,0 +1,49 @@
+feat(dashboard): implement dashboard view with profile status and quick actions
+
+- Add protected dashboard page (/dashboard) with authentication middleware:
+  * Redirect to login if user not authenticated
+  * Display user profile status and quick action links
+  * Responsive layout with clear sections
+
+- Implement ProfileStatusCard component:
+  * Fetch user profile from Supabase on mount
+  * Check profile completeness using isProfileComplete()
+  * Display status with visual indicators (icons, colors)
+  * Show completion percentage and progress bar
+  * Alert with link to profile if incomplete
+  * Handle loading, error, and success states
+  * Integrate toast notifications for errors
+
+- Implement QuickActions component:
+  * Display quick action cards for main app features:
+    - Generator planów (/generate)
+    - Moje plany (/plans)
+    - Profil (/profile)
+  * Validate profile completeness before navigation
+  * Disable generator if profile incomplete
+  * Responsive grid layout (1 column mobile, 2-3 desktop)
+  * Keyboard navigation support (Enter/Space)
+  * ARIA labels for accessibility
+
+- Implement PlansSummary component (optional, disabled by default):
+  * Fetch plan count from Supabase using count query
+  * Display formatted count with correct Polish grammar
+  * Link to view all plans
+  * Handle loading, error, and empty states
+  * Can be enabled via enabled prop
+
+- Add helper functions in src/lib/utils/dashboard.ts:
+  * calculateProfileCompletion() - calculate completion percentage
+  * getProfileStatusColor() - get Tailwind color class for status
+  * formatPlansCount() - format count with Polish grammar rules
+  * getMissingFieldsLabels() - get human-readable field labels
+
+- Add Toaster component to Layout.astro:
+  * Enable toast notifications across the application
+  * Use client:load directive for React island
+
+- Update .gitignore:
+  * Add utils directory to gitignore (if needed)
+
+This implements the central navigation point for authenticated users, providing
+quick access to key features and clear profile status indicators.

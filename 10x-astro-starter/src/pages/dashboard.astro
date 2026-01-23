@@ -1,0 +1,73 @@
+---
+/**
+ * Dashboard Page
+ *
+ * Protected page that serves as the central navigation point for authenticated users.
+ * Displays user profile status, quick action links, and optional plans summary.
+ *
+ * Features:
+ * - Profile status card (React island)
+ * - Quick action links (React island)
+ * - Optional plans summary (React island)
+ * - Authentication check via middleware
+ * - Redirect to login if not authenticated
+ */
+import Layout from "../layouts/Layout.astro";
+import ProfileStatusCard from "../components/ProfileStatusCard";
+import QuickActions from "../components/QuickActions";
+import PlansSummary from "../components/PlansSummary";
+
+const session = Astro.locals.session;
+
+// If user is not authenticated, redirect to login with returnUrl
+if (session === null) {
+  const returnUrl = `/dashboard${Astro.url.search}`;
+  return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+}
+
+// Extract user ID from session for passing to components
+const userId = session.user.id;
+---
+
+<Layout title="Dashboard - GardenPlanner AI">
+  <main
+    class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 px-4 sm:px-6 lg:px-8"
+    role="main"
+  >
+    <div class="max-w-7xl mx-auto space-y-8">
+      <!-- Dashboard Header -->
+      <div class="text-center space-y-2">
+        <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
+        <p class="text-gray-600 dark:text-gray-400">Zarządzaj swoim ogrodem i planami</p>
+      </div>
+
+      <!-- Profile Status Card -->
+      <section aria-labelledby="profile-status-heading">
+        <h2 id="profile-status-heading" class="sr-only">Status profilu</h2>
+        <ProfileStatusCard client:load session={session} />
+      </section>
+
+      <!-- Quick Actions -->
+      <section aria-labelledby="quick-actions-heading">
+        <h2 id="quick-actions-heading" class="sr-only">Szybkie akcje</h2>
+        <QuickActions client:load session={session} />
+      </section>
+
+      <!-- Plans Summary (optional, disabled by default in MVP) -->
+      <section aria-labelledby="plans-summary-heading">
+        <h2 id="plans-summary-heading" class="sr-only">Podsumowanie planów</h2>
+        <PlansSummary client:load session={session} enabled={false} />
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  /* Focus states dla dostępności - WCAG AA compliant */
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+</style>
