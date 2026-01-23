@@ -1,0 +1,79 @@
+---
+/**
+ * Plans List Page
+ *
+ * Protected page that displays all user's saved garden plans in a list format.
+ * Users can view and navigate to plan details.
+ *
+ * Features:
+ * - Plans list component (React island)
+ * - Authentication check via middleware
+ * - Redirect to login if not authenticated
+ */
+import Layout from "../layouts/Layout.astro";
+import PlansList from "../components/PlansList";
+import LogoutButton from "../components/LogoutButton";
+
+const session = Astro.locals.session;
+
+// If user is not authenticated, redirect to login with returnUrl
+// Check for null, undefined, or missing user to be more robust
+// Also verify that the session is valid by checking if user exists
+if (!session || !session.user || !session.user.id || !session.access_token) {
+  const returnUrl = `/plans${Astro.url.search}`;
+  return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+}
+
+// Additional validation: verify session is still valid by checking with Supabase
+const supabase = Astro.locals.supabase;
+if (supabase) {
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user || user.id !== session.user.id) {
+      // Session is invalid or user doesn't match - redirect to login
+      const returnUrl = `/plans${Astro.url.search}`;
+      return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+    }
+  } catch (err) {
+    // Error validating session - redirect to login
+    const returnUrl = `/plans${Astro.url.search}`;
+    return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
+  }
+}
+---
+
+<Layout title="Moje plany - GardenPlanner AI">
+  <main
+    class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 px-4 sm:px-6 lg:px-8"
+    role="main"
+  >
+    <div class="max-w-7xl mx-auto space-y-8">
+      <!-- Plans Header -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-center sm:text-left space-y-2 flex-1">
+          <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Moje plany</h1>
+          <p class="text-gray-600 dark:text-gray-400">Przeglądaj i zarządzaj swoimi zapisanymi planami ogrodu</p>
+        </div>
+        <div class="flex-shrink-0">
+          <LogoutButton client:load />
+        </div>
+      </div>
+
+      <!-- Plans List -->
+      <section aria-labelledby="plans-list-heading">
+        <h2 id="plans-list-heading" class="sr-only">Lista planów</h2>
+        <PlansList client:load session={session} />
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  /* Focus states dla dostępności - WCAG AA compliant */
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+</style>
