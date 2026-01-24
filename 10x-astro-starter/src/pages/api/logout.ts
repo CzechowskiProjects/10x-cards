@@ -59,7 +59,7 @@ export const GET: APIRoute = async ({ cookies, redirect }) => {
     // Use storage adapter's removeItem to properly delete the cookie
     // This ensures it's deleted with the same parameters it was set with
     try {
-      const storage = (supabase.auth as any).storage;
+      const storage = (supabase.auth as { storage?: { removeItem?: (key: string) => void } }).storage;
       if (storage && typeof storage.removeItem === "function") {
         storage.removeItem(cookieKey);
         if (import.meta.env.DEV) {
