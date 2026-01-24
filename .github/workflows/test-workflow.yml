@@ -112,6 +112,7 @@ jobs:
         with:
           name: playwright-report
           path: 10x-astro-starter/playwright-report/
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Upload Playwright test results
@@ -120,4 +121,5 @@ jobs:
         with:
           name: playwright-test-results
           path: 10x-astro-starter/test-results/
+          if-no-files-found: ignore
           retention-days: 7
