@@ -180,9 +180,8 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
     // Clear validation error for this field when user starts typing
     if (validationErrors[name as keyof typeof validationErrors]) {
       setValidationErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[name as keyof typeof validationErrors];
-        return newErrors;
+        const { [name as keyof typeof validationErrors]: _, ...rest } = prev;
+        return rest;
       });
     }
   };

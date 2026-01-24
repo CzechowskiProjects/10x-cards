@@ -245,9 +245,8 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
       setErrors((prev) => ({ ...prev, [field]: error }));
     } else {
       setErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[field];
-        return newErrors;
+        const { [field]: _, ...rest } = prev;
+        return rest;
       });
     }
   };
