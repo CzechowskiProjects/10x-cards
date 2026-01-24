@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { AlertCircle, Edit2, Copy, Check } from "lucide-react";
@@ -52,7 +52,7 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
   /**
    * Loads plan from Supabase
    */
-  const loadPlan = async () => {
+  const loadPlan = useCallback(async () => {
     if (!supabase || !session) {
       setError({
         error: "Brak sesji użytkownika",
@@ -110,7 +110,7 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [session, supabase, planId]);
 
   /**
    * Handles title update
@@ -169,7 +169,7 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
   // Load plan on mount
   useEffect(() => {
     loadPlan();
-  }, [session, supabase, planId]);
+  }, [loadPlan]);
 
   // Loading state
   if (isLoading) {

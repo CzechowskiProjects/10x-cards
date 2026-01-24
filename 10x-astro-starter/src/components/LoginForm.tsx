@@ -142,11 +142,8 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
       if (returnUrl) {
         try {
           localStorage.setItem("auth_return_url", returnUrl);
-        } catch (storageError) {
+        } catch {
           // localStorage might not be available (e.g., in private browsing)
-          if (import.meta.env.DEV) {
-            console.warn("Failed to save returnUrl to localStorage:", storageError);
-          }
         }
       }
 
@@ -195,14 +192,9 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
         });
 
         if (!syncResponse.ok) {
-          if (import.meta.env.DEV) {
-            console.warn("Failed to sync session to cookies, but continuing anyway");
-          }
+          // Continue anyway - user might still be able to access dashboard
         }
-      } catch (syncError) {
-        if (import.meta.env.DEV) {
-          console.warn("Error syncing session to cookies:", syncError);
-        }
+      } catch {
         // Continue anyway - user might still be able to access dashboard
       }
 
@@ -213,10 +205,6 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
     } catch (err) {
       const errorMessage = err instanceof Error ? mapAuthError(err) : "Błąd logowania. Spróbuj ponownie później.";
       setError(errorMessage);
-
-      if (import.meta.env.DEV) {
-        console.error("Login error:", err);
-      }
     } finally {
       setIsLoading(false);
     }
@@ -255,10 +243,6 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
       const errorMessage =
         err instanceof Error ? mapAuthError(err) : "Błąd wysyłania emaila. Spróbuj ponownie później.";
       setError(errorMessage);
-
-      if (import.meta.env.DEV) {
-        console.error("Resend email error:", err);
-      }
     } finally {
       setIsResendingEmail(false);
     }

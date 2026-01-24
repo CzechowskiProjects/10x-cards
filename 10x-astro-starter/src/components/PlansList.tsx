@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { FileText, AlertCircle } from "lucide-react";
@@ -45,7 +45,7 @@ export default function PlansList({ session }: PlansListProps) {
   /**
    * Loads plans from Supabase
    */
-  const loadPlans = async () => {
+  const loadPlans = useCallback(async () => {
     if (!supabase || !session) {
       setError({
         error: "Brak sesji użytkownika",
@@ -89,14 +89,14 @@ export default function PlansList({ session }: PlansListProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [session, supabase]);
 
   // Load plans on mount
   useEffect(() => {
     if (session && supabase) {
       loadPlans();
     }
-  }, [session, supabase]);
+  }, [session, supabase, loadPlans]);
 
   /**
    * Handles navigation to plan details
