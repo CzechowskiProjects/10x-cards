@@ -67,7 +67,6 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
   // Form values for editing
   const [newDisplayName, setNewDisplayName] = useState("");
   const [newEmail, setNewEmail] = useState("");
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -178,7 +177,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       setIsEditNameOpen(false);
       setNewDisplayName("");
       toast.success("Nazwa użytkownika została zaktualizowana");
-    } catch (err) {
+    } catch {
       toast.error("Nie udało się zaktualizować nazwy użytkownika");
     } finally {
       setIsSavingName(false);
@@ -254,11 +253,10 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       if (updateError) throw updateError;
 
       setIsEditPasswordOpen(false);
-      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       toast.success("Hasło zostało zmienione");
-    } catch (err) {
+    } catch {
       toast.error("Nie udało się zmienić hasła");
     } finally {
       setIsSavingPassword(false);
