@@ -1,0 +1,319 @@
+STRUKTURA KOMPONENTÓW I ZALEŻNOŚCI
+====================================
+
+GŁÓWNE KOMPONENTY BIZNESOWE
+----------------------------
+
+GeneratorForm
+├── ProfileStatusAlert
+│   ├── Alert (ui/alert)
+│   ├── AlertDescription (ui/alert)
+│   ├── AlertTitle (ui/alert)
+│   ├── Button (ui/button)
+│   └── [lib/services/profile.service]
+│       └── getMissingFields()
+│   └── [lib/utils/dashboard]
+│       └── getMissingFieldsLabels()
+│
+├── TextareaWithCounter
+│   ├── Textarea (ui/textarea)
+│   └── [types]
+│       └── USER_INPUT_CONSTRAINTS
+│
+├── GenerateButton
+│   ├── Button (ui/button)
+│   └── Loader2 (lucide-react)
+│
+├── [hooks]
+│   ├── useSupabaseClient
+│   └── useProfileCheck
+│
+└── [types]
+    ├── ProfileDTO
+    ├── GeneratePlanResponseDTO
+    ├── ErrorResponseDTO
+    └── GeneratePlanCommand
+
+
+PlanDetails
+├── EditPlanTitle
+│   ├── Button (ui/button)
+│   ├── Input (ui/input)
+│   ├── Loader2, X, Check (lucide-react)
+│   └── [types]
+│       ├── TITLE_CONSTRAINTS
+│       └── UpdatePlanTitleCommand
+│
+├── DeletePlanButton
+│   ├── Button (ui/button)
+│   ├── AlertDialog (ui/alert-dialog)
+│   │   ├── AlertDialogTrigger
+│   │   ├── AlertDialogContent
+│   │   ├── AlertDialogHeader
+│   │   ├── AlertDialogTitle
+│   │   ├── AlertDialogDescription
+│   │   ├── AlertDialogFooter
+│   │   ├── AlertDialogAction
+│   │   └── AlertDialogCancel
+│   ├── Trash2, Loader2 (lucide-react)
+│   └── [hooks]
+│       └── useSupabaseClient
+│
+├── Card (ui/card)
+│   ├── CardHeader
+│   ├── CardTitle
+│   └── CardContent
+│
+├── Button (ui/button)
+├── Skeleton (ui/skeleton)
+├── Edit2, Trash2, Copy, Check, AlertCircle, Loader2 (lucide-react)
+├── [hooks]
+│   └── useSupabaseClient
+└── [types]
+    ├── PlanDetailsDTO
+    ├── ErrorResponseDTO
+    ├── UpdatePlanTitleCommand
+    └── TITLE_CONSTRAINTS
+
+
+PlansList
+├── PlanCard
+│   ├── Card (ui/card)
+│   │   ├── CardHeader
+│   │   ├── CardTitle
+│   │   └── CardContent
+│   ├── Button (ui/button)
+│   ├── Pencil, Trash2 (lucide-react)
+│   └── [lib/utils/plans]
+│       └── formatPlanDate()
+│
+├── Card (ui/card)
+├── Button (ui/button)
+├── Skeleton (ui/skeleton)
+├── FileText, AlertCircle (lucide-react)
+├── [hooks]
+│   └── useSupabaseClient
+└── [types]
+    ├── PlanListItemDTO
+    └── ErrorResponseDTO
+
+
+KOMPONENTY UI (shadcn/ui)
+-------------------------
+
+ui/button
+├── Slot (@radix-ui/react-slot)
+├── class-variance-authority
+└── [lib/utils]
+    └── cn()
+
+ui/card
+└── [lib/utils]
+    └── cn()
+
+ui/input
+└── [lib/utils]
+    └── cn()
+
+ui/textarea
+└── [lib/utils]
+    └── cn()
+
+ui/alert
+├── class-variance-authority
+└── [lib/utils]
+    └── cn()
+
+ui/alert-dialog
+├── AlertDialogPrimitive (@radix-ui/react-alert-dialog)
+├── [lib/utils]
+│   └── cn()
+└── buttonVariants (ui/button)
+
+ui/skeleton
+└── [lib/utils]
+    └── cn()
+
+ui/dialog
+├── DialogPrimitive (@radix-ui/react-dialog)
+├── XIcon (lucide-react)
+└── [lib/utils]
+    └── cn()
+
+ui/select
+├── SelectPrimitive (@radix-ui/react-select)
+├── CheckIcon, ChevronDownIcon, ChevronUpIcon (lucide-react)
+└── [lib/utils]
+    └── cn()
+
+ui/label
+├── LabelPrimitive (@radix-ui/react-label)
+└── [lib/utils]
+    └── cn()
+
+ui/form
+├── react-hook-form
+├── @hookform/resolvers
+├── zod
+├── LabelPrimitive (@radix-ui/react-label)
+├── Slot (@radix-ui/react-slot)
+└── [lib/utils]
+    └── cn()
+
+ui/tabs
+├── TabsPrimitive (@radix-ui/react-tabs)
+└── [lib/utils]
+    └── cn()
+
+ui/tooltip
+├── TooltipPrimitive (@radix-ui/react-tooltip)
+└── [lib/utils]
+    └── cn()
+
+ui/progress
+├── ProgressPrimitive (@radix-ui/react-progress)
+└── [lib/utils]
+    └── cn()
+
+ui/scroll-area
+├── ScrollAreaPrimitive (@radix-ui/react-scroll-area)
+└── [lib/utils]
+    └── cn()
+
+ui/separator
+├── SeparatorPrimitive (@radix-ui/react-separator)
+└── [lib/utils]
+    └── cn()
+
+ui/radio-group
+├── RadioGroupPrimitive (@radix-ui/react-radio-group)
+├── CircleIcon (lucide-react)
+└── [lib/utils]
+    └── cn()
+
+ui/sonner
+├── sonner
+├── next-themes
+└── lucide-react icons
+
+
+INNE KOMPONENTY
+---------------
+
+ProfileStatusAlert
+├── Alert (ui/alert)
+├── Button (ui/button)
+├── AlertCircle (lucide-react)
+└── [lib/services/profile.service]
+    └── getMissingFields()
+└── [lib/utils/dashboard]
+    └── getMissingFieldsLabels()
+
+ProfileForm
+├── Card (ui/card)
+├── Label (ui/label)
+├── Select (ui/select)
+├── Button (ui/button)
+├── Skeleton (ui/skeleton)
+├── [hooks]
+│   └── useSupabaseClient
+└── [types]
+    ├── ProfileDTO
+    ├── UpdateProfileCommand
+    └── ErrorResponseDTO
+
+LoginForm
+├── Button (ui/button)
+├── Input (ui/input)
+├── Label (ui/label)
+├── Alert (ui/alert)
+└── [hooks]
+    └── useSupabaseClient
+
+RegisterForm
+├── Button (ui/button)
+├── Input (ui/input)
+├── Label (ui/label)
+├── Alert (ui/alert)
+└── [hooks]
+    └── useSupabaseClient
+
+QuickActions
+├── Card (ui/card)
+├── Button (ui/button)
+├── Sparkles, List, User (lucide-react)
+├── [hooks]
+│   └── useSupabaseClient
+└── [types]
+    └── ProfileDTO
+
+PlansSummary
+├── Card (ui/card)
+├── Button (ui/button)
+├── Skeleton (ui/skeleton)
+├── [hooks]
+│   └── useSupabaseClient
+└── [lib/utils/dashboard]
+    └── formatPlansCount()
+
+
+HOOKI
+-----
+
+useSupabaseClient
+└── @supabase/supabase-js
+
+useProfileCheck
+├── useSupabaseClient
+└── [types]
+    └── ProfileDTO
+
+
+BIBLIOTEKI ZEWNĘTRZNE
+---------------------
+
+React Core:
+- react
+- react-dom
+
+UI Libraries:
+- @radix-ui/* (komponenty UI)
+- lucide-react (ikony)
+- class-variance-authority (warianty stylów)
+- clsx, tailwind-merge (utilities)
+
+Forms:
+- react-hook-form
+- @hookform/resolvers
+- zod (walidacja)
+
+State Management:
+- sonner (toast notifications)
+- next-themes (dark mode)
+
+Backend:
+- @supabase/supabase-js
+
+Utils:
+- [lib/utils]
+  └── cn() (tailwind-merge + clsx)
+
+
+UWAGI
+-----
+
+1. Wszystkie komponenty UI używają utility function `cn()` z [lib/utils]
+   do łączenia klas Tailwind CSS
+
+2. Komponenty biznesowe używają hooków (useSupabaseClient, useProfileCheck)
+   do zarządzania stanem i komunikacją z backendem
+
+3. Komponenty formularzy używają react-hook-form z walidacją przez zod
+
+4. Komponenty UI są oparte na Radix UI primitives z custom styling przez Tailwind
+
+5. Ikony pochodzą z biblioteki lucide-react
+
+6. Toast notifications są obsługiwane przez sonner
+
+7. Dark mode jest zarządzany przez next-themes
