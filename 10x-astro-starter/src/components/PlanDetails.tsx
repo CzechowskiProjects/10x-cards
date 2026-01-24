@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { AlertCircle, Loader2, Edit2, Trash2, Copy, Check } from "lucide-react";
+import { AlertCircle, Edit2, Copy, Check } from "lucide-react";
 
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PlanDetailsDTO, ErrorResponseDTO, UpdatePlanTitleCommand } from "@/types";
-import { TITLE_CONSTRAINTS } from "@/types";
 import EditPlanTitle from "./EditPlanTitle";
 import DeletePlanButton from "./DeletePlanButton";
 
@@ -162,7 +161,7 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
       setCopied(true);
       toast.success("Plan skopiowany do schowka");
       setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
+    } catch {
       toast.error("Nie udało się skopiować planu");
     }
   };
