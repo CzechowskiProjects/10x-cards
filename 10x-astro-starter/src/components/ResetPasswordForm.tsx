@@ -101,10 +101,6 @@ export default function ResetPasswordForm({ token: tokenProp, type: typeProp }: 
             // Clean up hash fragment from URL
             window.history.replaceState(null, "", window.location.pathname + window.location.search);
             return;
-          } else {
-            if (import.meta.env.DEV) {
-              console.error("Failed to set session from hash:", sessionError);
-            }
           }
         }
       }
@@ -262,10 +258,6 @@ export default function ResetPasswordForm({ token: tokenProp, type: typeProp }: 
       }
 
       setError(errorMessage);
-
-      if (import.meta.env.DEV) {
-        console.error("Password reset error:", err);
-      }
     } finally {
       setIsLoading(false);
     }

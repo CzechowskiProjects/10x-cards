@@ -69,8 +69,7 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
 
     context.locals.supabase = supabase;
     context.locals.session = session;
-  } catch (error) {
-    console.error("Failed to initialize Supabase client:", error);
+  } catch {
     // Continue without Supabase if env vars are missing
     // You may want to throw here or handle this case differently
     context.locals.supabase = getSupabaseClient();

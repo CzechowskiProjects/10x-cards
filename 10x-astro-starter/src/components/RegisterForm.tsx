@@ -161,10 +161,6 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
       }
 
       setError(errorMessage);
-
-      if (import.meta.env.DEV) {
-        console.error("Registration error:", err);
-      }
     } finally {
       setIsLoading(false);
     }

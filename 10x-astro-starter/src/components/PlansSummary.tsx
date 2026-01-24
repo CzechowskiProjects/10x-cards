@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
@@ -48,7 +48,7 @@ export default function PlansSummary({ session, enabled = false }: PlansSummaryP
   /**
    * Loads plan count from Supabase
    */
-  const loadPlans = async () => {
+  const loadPlans = useCallback(async () => {
     if (!supabase || !session) {
       setError({
         error: "Brak sesji użytkownika",
@@ -91,7 +91,7 @@ export default function PlansSummary({ session, enabled = false }: PlansSummaryP
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [session, supabase]);
 
   // Load plans on mount if enabled
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function PlansSummary({ session, enabled = false }: PlansSummaryP
     } else {
       setIsLoading(false);
     }
-  }, [session, supabase, enabled]);
+  }, [enabled, loadPlans]);
 
   /**
    * Handles redirect to plans page

@@ -54,11 +54,8 @@ if (supabase && session?.user?.id) {
     if (!error && data) {
       initialProfile = data;
     }
-  } catch (err) {
+  } catch {
     // Silently fail - client-side will handle it
-    if (import.meta.env.DEV) {
-      console.warn("Failed to fetch profile server-side:", err);
-    }
   }
 }
 ---

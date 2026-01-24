@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
@@ -149,7 +149,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
   /**
    * Loads user profile from Supabase
    */
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     if (!supabase || !session) {
       setError({
         error: "Brak sesji użytkownika",
@@ -230,7 +230,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [session, supabase]);
 
   /**
    * Handles field change with validation
@@ -453,7 +453,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
   // Load profile on mount
   useEffect(() => {
     loadProfile();
-  }, []);
+  }, [loadProfile]);
 
   // Handle beforeunload if form is dirty
   useEffect(() => {

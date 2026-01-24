@@ -60,10 +60,7 @@ export function useProfileCheck(
 
         setProfile(data);
         setIsComplete(isProfileComplete(data));
-      } catch (err) {
-        if (import.meta.env.DEV) {
-          console.error("Error checking profile:", err);
-        }
+      } catch {
         setProfile(null);
         setIsComplete(false);
       } finally {
