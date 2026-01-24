@@ -6,7 +6,7 @@
  * to maintain type safety and consistency between the database layer and API layer.
  */
 
-import type { Tables, TablesInsert, TablesUpdate } from "./db/database.types";
+import type { Tables, TablesInsert } from "./db/database.types";
 
 // ============================================================================
 // BASE ENTITY TYPES (from database)
