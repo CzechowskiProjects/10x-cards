@@ -280,10 +280,7 @@ export default function ResetPasswordForm({ token: tokenProp, type: typeProp }: 
 
     // Clear validation error for this field when user starts typing
     if (validationErrors[name as keyof typeof validationErrors]) {
-      setValidationErrors((prev) => {
-        const { [name as keyof typeof validationErrors]: _, ...rest } = prev;
-        return rest;
-      });
+      setValidationErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)));
     }
   };
 

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import type { AuthError } from "@supabase/supabase-js";
 
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Button } from "@/components/ui/button";
@@ -35,6 +34,7 @@ interface RegisterFormProps {
  * ```
  */
 export default function RegisterForm({ returnUrl }: RegisterFormProps) {
+  void returnUrl; // reserved for post-confirmation redirect
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -123,7 +123,7 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
     setIsLoading(true);
 
     try {
-      const { data, error: authError } = await supabaseClient.auth.signUp({
+      const { error: authError } = await supabaseClient.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
@@ -179,10 +179,7 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
 
     // Clear validation error for this field when user starts typing
     if (validationErrors[name as keyof typeof validationErrors]) {
-      setValidationErrors((prev) => {
-        const { [name as keyof typeof validationErrors]: _, ...rest } = prev;
-        return rest;
-      });
+      setValidationErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)));
     }
   };
 

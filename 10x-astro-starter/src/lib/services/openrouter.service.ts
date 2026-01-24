@@ -6,14 +6,7 @@
  * model selection, and model parameters configuration.
  */
 
-import type {
-  OpenRouterServiceConfig,
-  ChatOptions,
-  ChatResponse,
-  Message,
-  ResponseFormat,
-  ModelParameters,
-} from "./openrouter.types";
+import type { OpenRouterServiceConfig, ChatOptions, ChatResponse, Message, ResponseFormat } from "./openrouter.types";
 import {
   OpenRouterError,
   OpenRouterConfigError,
@@ -63,7 +56,7 @@ export class OpenRouterService {
     const payload = this.buildRequestPayload(options);
     const timeout = options.timeout ?? this.defaultTimeout;
 
-    const response = await this.makeRequest(payload, timeout, false);
+    const response = await this.makeRequest(payload, timeout);
     return await this.parseResponse(response);
   }
 
@@ -81,7 +74,7 @@ export class OpenRouterService {
     // Dla streamingu, dodaj stream: true do payloadu
     const streamPayload = { ...payload, stream: true };
 
-    const response = await this.makeRequest(streamPayload, timeout, true);
+    const response = await this.makeRequest(streamPayload, timeout);
     yield* this.parseStreamResponse(response);
   }
 
@@ -92,8 +85,8 @@ export class OpenRouterService {
    * @returns Promise resolving to true if model is available, false otherwise
    */
   async validateModel(model: string): Promise<boolean> {
-    // TODO: Implement model validation by calling OpenRouter models endpoint
-    // For now, return true as models are validated by API itself
+    // TODO: Implement model validation by calling OpenRouter models endpoint. Param model reserved for that.
+    void model;
     return true;
   }
 
@@ -142,7 +135,7 @@ export class OpenRouterService {
   /**
    * Makes HTTP request to OpenRouter API with timeout and retry logic
    */
-  private async makeRequest(payload: Record<string, unknown>, timeout: number, isStream = false): Promise<Response> {
+  private async makeRequest(payload: Record<string, unknown>, timeout: number): Promise<Response> {
     const url = `${this.baseUrl}/chat/completions`;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -418,13 +411,14 @@ export class OpenRouterService {
         throw new OpenRouterAuthError("Invalid or expired API key");
       case 402:
         throw new OpenRouterQuotaError("Quota exceeded. Please check your OpenRouter account balance.");
-      case 429:
+      case 429: {
         const retryAfter = response.headers.get("Retry-After");
-        const error = new OpenRouterRateLimitError(`Rate limit exceeded: ${errorMessage}`);
+        const rateLimitError = new OpenRouterRateLimitError(`Rate limit exceeded: ${errorMessage}`);
         if (retryAfter) {
-          error.retryAfter = parseInt(retryAfter, 10);
+          rateLimitError.retryAfter = parseInt(retryAfter, 10);
         }
-        throw error;
+        throw rateLimitError;
+      }
       default:
         if (statusCode >= 500 && statusCode < 600) {
           throw new OpenRouterServerError(`OpenRouter API server error: ${statusCode}`, statusCode, errorData);

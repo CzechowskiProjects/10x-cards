@@ -108,8 +108,7 @@ export default function TextareaWithCounter({
   // Update counter when value changes
   useEffect(() => {
     updateCounter(value);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [value, updateCounter]);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newValue = e.target.value;
