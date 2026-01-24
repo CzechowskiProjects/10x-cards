@@ -197,9 +197,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ climate_zone: null as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should throw error for missing sunlight", () => {
@@ -207,9 +205,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ sunlight: null as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should throw error for missing soil_type", () => {
@@ -217,9 +213,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ soil_type: null as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should throw error for missing garden_size", () => {
@@ -227,9 +221,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ garden_size: null as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should throw error for invalid climate zone", () => {
@@ -237,9 +229,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ climate_zone: "invalid" as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should throw error for invalid sunlight option", () => {
@@ -247,9 +237,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ sunlight: "invalid" as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should throw error for invalid soil type", () => {
@@ -257,9 +245,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ soil_type: "invalid" as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should throw error for invalid garden size", () => {
@@ -267,9 +253,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ garden_size: "invalid" as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
     });
 
@@ -279,9 +263,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ climate_zone: "" as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should handle undefined values", () => {
@@ -289,9 +271,7 @@ describe("RulesBuilderService", () => {
         const profile = createCompleteProfile({ climate_zone: undefined as any });
 
         // Act & Assert
-        expect(() => service.generateRulesContent(profile)).toThrow(
-          "Profile is incomplete or contains invalid values"
-        );
+        expect(() => service.generateRulesContent(profile)).toThrow("Profile is incomplete or contains invalid values");
       });
 
       it("should handle all minimum values (coldest zone, smallest garden)", () => {

@@ -96,7 +96,7 @@ export default function DeletePlanButton({ planId, planTitle, onDelete }: Delete
         <AlertDialogHeader>
           <AlertDialogTitle>Usunąć plan?</AlertDialogTitle>
           <AlertDialogDescription>
-            Czy na pewno chcesz usunąć plan <strong>"{planTitle}"</strong>? Ta operacja jest nieodwracalna.
+            Czy na pewno chcesz usunąć plan <strong>&quot;{planTitle}&quot;</strong>? Ta operacja jest nieodwracalna.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

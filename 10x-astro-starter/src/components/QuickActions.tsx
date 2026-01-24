@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import type { ProfileDTO } from "@/types";
 import { isProfileComplete } from "@/types";
 

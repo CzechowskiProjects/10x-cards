@@ -223,7 +223,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
       if (data?.id) {
         window.location.href = `/plans/${data.id}`;
       }
-    } catch (err) {
+    } catch {
       setError({
         error: "Nie udało się zapisać planu. Spróbuj ponownie.",
         code: "SAVE_ERROR",

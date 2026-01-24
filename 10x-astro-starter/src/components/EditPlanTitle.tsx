@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Loader2, X, Check } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TITLE_CONSTRAINTS } from "@/types";
-import type { UpdatePlanTitleCommand } from "@/types";
 
 /**
  * Props for EditPlanTitle component
@@ -89,7 +87,7 @@ export default function EditPlanTitle({ currentTitle, onSave, onCancel }: EditPl
 
     try {
       await onSave(trimmedTitle);
-    } catch (err) {
+    } catch {
       // Error is already handled by parent component (toast)
       setError("Nie udało się zaktualizować tytułu");
     } finally {
