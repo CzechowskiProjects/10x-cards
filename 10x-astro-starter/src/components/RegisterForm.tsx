@@ -34,7 +34,6 @@ interface RegisterFormProps {
  * ```
  */
 export default function RegisterForm({ returnUrl }: RegisterFormProps) {
-  void returnUrl; // reserved for post-confirmation redirect
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -124,7 +123,7 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
 
     try {
       const baseUrl = import.meta.env.PUBLIC_SITE_URL || window.location.origin;
-      const { error: authError } = await supabaseClient.auth.signUp({
+      const { data, error: authError } = await supabaseClient.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
@@ -151,7 +150,27 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
         return;
       }
 
-      // Success - show message about checking email
+      // Gdy konfirmacja email wyłączona – signUp zwraca sesję; sync i redirect jak przy logowaniu
+      if (data?.session) {
+        try {
+          await fetch("/api/sync-session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              access_token: data.session.access_token,
+              refresh_token: data.session.refresh_token,
+            }),
+            credentials: "include",
+          });
+        } catch {
+          // kontynuuj – redirect i tak wykona pełne przeładowanie
+        }
+        await new Promise((r) => setTimeout(r, 40));
+        window.location.href = returnUrl || "/dashboard";
+        return;
+      }
+
+      // Success – konfirmacja włączona, pokazuj komunikat o emailu
       setSuccess(true);
       setFormData({ email: "", password: "", confirmPassword: "" });
     } catch (err) {

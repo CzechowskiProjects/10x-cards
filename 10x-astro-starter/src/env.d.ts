@@ -17,6 +17,10 @@ declare global {
 interface ImportMetaEnv {
   readonly SUPABASE_URL: string;
   readonly SUPABASE_KEY: string;
+  /** Klucz service role – do odczytu/zapisu public.user_sessions (middleware, sync-session). Wymagany przy sesjach w DB. */
+  readonly SUPABASE_SERVICE_ROLE_KEY?: string;
+  /** JWT Secret z Supabase (Project Settings → API) – do weryfikacji access_token przy zapisie sesji. Wymagany przy sesjach w DB. */
+  readonly SUPABASE_JWT_SECRET?: string;
   readonly PUBLIC_SUPABASE_URL: string;
   readonly PUBLIC_SUPABASE_ANON_KEY: string;
   /**

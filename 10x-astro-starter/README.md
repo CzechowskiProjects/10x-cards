@@ -111,6 +111,7 @@ Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Bez tego na `https
   - `OPENROUTER_API_KEY`
 
 **Supabase – Redirect URLs:** W [Supabase Dashboard](https://supabase.com/dashboard) → **Authentication** → **URL Configuration** dodaj:
+
 - **Site URL:** `https://gardner-ai.pages.dev`
 - **Redirect URLs:** `https://gardner-ai.pages.dev/**`, `https://gardner-ai.pages.dev/auth/callback`, `https://gardner-ai.pages.dev/auth/reset-password`
 

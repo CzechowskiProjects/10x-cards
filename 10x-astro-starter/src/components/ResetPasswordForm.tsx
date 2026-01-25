@@ -89,13 +89,23 @@ export default function ResetPasswordForm({ token: tokenProp, type: typeProp }: 
         const hashType = hashParams.get("type");
 
         if (accessToken && refreshToken && hashType === "recovery") {
-          // Supabase verified the token - set session and proceed
+          // Supabase verified the token - set session and sync to server (sb-session-id)
           const { error: sessionError } = await supabaseClient.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken,
           });
 
           if (!sessionError) {
+            try {
+              await fetch("/api/sync-session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ access_token: accessToken, refresh_token: refreshToken }),
+                credentials: "include",
+              });
+            } catch {
+              // ignore – sesja w localStorage wystarczy do updateUser
+            }
             setToken("session");
             setType("recovery");
             // Clean up hash fragment from URL

@@ -58,6 +58,36 @@ export interface Database {
           },
         ];
       };
+      user_sessions: {
+        Row: {
+          id: string;
+          user_id: string;
+          email: string | null;
+          access_token: string;
+          refresh_token: string;
+          expires_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          email?: string | null;
+          access_token: string;
+          refresh_token: string;
+          expires_at: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          email?: string | null;
+          access_token?: string;
+          refresh_token?: string;
+          expires_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           climate_zone: string | null;

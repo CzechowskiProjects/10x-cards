@@ -1,85 +1,42 @@
 ---
-description: 
-globs: 
+description: Inicjalizacja Supabase i sesji w Astro (sesje w DB)
+globs:
 alwaysApply: false
 ---
-# Supabase Astro Initialization
+# Supabase i sesje w Astro
 
-This document provides a reproducible guide to create the necessary file structure for integrating Supabase with your Astro project.
+Projekt używa **sesji serwerowych w Supabase** (`public.user_sessions`). W ciasteczku tylko `sb-session-id`; tokeny i dane użytkownika są w DB. Middleware ustawia `context.locals.supabase` (z Bearer) i `context.locals.session`.
 
-## Prerequisites
+## Pliki kluczowe
 
-- Your project should use Astro 5, TypeScript 5, React 19, and Tailwind 4.
-- Install the `@supabase/supabase-js` package.
-- Ensure that `/supabase/config.toml` exists
-- Ensure that a file `/src/db/database.types.ts` exists and contains the correct type definitions for your database.
+- `src/db/supabase.client.ts` – helpery klienta Supabase
+- `src/middleware.ts` – odczyt sesji z DB, refresh tokena, `locals.supabase` / `locals.session`
+- `src/lib/session-db.ts` – createServerSession, getSessionFromDb, updateSessionTokens, deleteSession
+- `src/pages/api/sync-session.ts` – zapis sesji w DB + Set-Cookie `sb-session-id`
 
-IMPORTANT: Check prerequisites before perfoming actions below. If they're not met, stop and ask a user for the fix.
+## Klienty Supabase (serwer)
 
-## File Structure and Setup
+- **getSupabaseClient()** – anon, gdy brak sesji
+- **getSupabaseClientWithToken(accessToken)** – anon + `Authorization: Bearer`; do wywołań z RLS (np. po odczycie sesji w middleware)
+- **getSupabaseClientNoStorage()** – anon, `persistSession: false`; do `exchangeCodeForSession`, `verifyOtp`, `refreshSession` (np. CF Workers, callback)
+- **getSupabaseServiceRoleClient()** – service_role; tylko do `user_sessions` (session-db, middleware). Wymaga `SUPABASE_SERVICE_ROLE_KEY`.
 
-### 1. Supabase Client Initialization
+## Locals
 
-Create the file `/src/db/supabase.client.ts` with the following content:
+W `App.Locals` (src/env.d.ts):
 
-```ts
-import { createClient } from '@supabase/supabase-js';
+- `supabase: SupabaseClient<Database> | null` – z tokenem użytkownika lub anon
+- `session: Session | null`
 
-import type { Database } from '../db/database.types.ts';
+W routach i stronach: `Astro.locals.session`, `Astro.locals.supabase`. W API: `locals.session`, `locals.supabase`.
 
-const supabaseUrl = import.meta.env.SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.SUPABASE_KEY;
+## Tworzenie sesji w DB
 
-export const supabaseClient = createClient<Database>(supabaseUrl, supabaseAnonKey);
-```
+- **OAuth / konfirmacja email**: `/auth/callback` – `exchangeCodeForSession` → `createServerSession` → `Astro.cookies.set(SESSION_COOKIE_NAME, sessionId, ...)`
+- **Email+hasło, rejestracja bez konfirmacji, reset (hash)**: po otrzymaniu `access_token`/`refresh_token` – `POST /api/sync-session` z `{ access_token, refresh_token }` i `credentials: "include"`.
 
-This file initializes the Supabase client using the environment variables `SUPABASE_URL` and `SUPABASE_KEY`.
+## Wymagane env
 
-
-### 2. Middleware Setup
-
-Create the file `/src/middleware/index.ts` with the following content:
-
-```ts
-import { defineMiddleware } from 'astro:middleware';
-
-import { supabaseClient } from '../db/supabase.client.ts';
-
-export const onRequest = defineMiddleware((context, next) => {
-  context.locals.supabase = supabaseClient;
-  return next();
-});
-```
-
-This middleware adds the Supabase client to the Astro context locals, making it available throughout your application.
-
-
-### 3. TypeScript Environment Definitions
-
-Create the file `src/env.d.ts` with the following content:
-
-```ts
-/// <reference types="astro/client" />
-
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from './db/database.types.ts';
-
-declare global {
-  namespace App {
-    interface Locals {
-      supabase: SupabaseClient<Database>;
-    }
-  }
-}
-
-interface ImportMetaEnv {
-  readonly SUPABASE_URL: string;
-  readonly SUPABASE_KEY: string;
-}
-
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
-}
-```
-
-This file augments the global types to include the Supabase client on the Astro `App.Locals` object, ensuring proper typing throughout your application.
+- `SUPABASE_URL`, `SUPABASE_KEY` (anon)
+- `SUPABASE_SERVICE_ROLE_KEY` – przy sesjach w DB
+- `SUPABASE_JWT_SECRET` – przy zapisie sesji (createServerSession, weryfikacja JWT)

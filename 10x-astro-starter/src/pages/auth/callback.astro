@@ -14,9 +14,9 @@
  * - Error handling for OAuth failures
  */
 import Layout from "../../layouts/Layout.astro";
-import { getSupabaseClient } from "../../db/supabase.client.ts";
+import { getSupabaseClientNoStorage, getSupabaseClientWithToken } from "../../db/supabase.client.ts";
 import { isProfileComplete } from "../../types.ts";
-import { getSupabaseAuthCookieKey, toBase64 } from "../../lib/utils/supabase-cookies";
+import { createServerSession, SESSION_COOKIE_NAME, getSessionCookieOptions } from "../../lib/session-db";
 
 // Get query parameters
 const code = Astro.url.searchParams.get("code");
@@ -35,80 +35,24 @@ if (!code) {
   return Astro.redirect("/login?error=missing_code", 302);
 }
 
-// Krok 3: Implementacja wymiany kodu na token
 try {
-  // Utworzenie Supabase client z cookies
-  const supabase = getSupabaseClient(Astro.cookies);
+  const supabaseAuth = getSupabaseClientNoStorage();
+  const { data, error: exchangeError } = await supabaseAuth.auth.exchangeCodeForSession(code);
 
-  // Wymiana kodu OAuth na token sesji
-  const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-
-  // Obsługa błędu wymiany kodu
   if (exchangeError || !data.session) {
     return Astro.redirect("/login?error=invalid_code", 302);
   }
 
   const session = data.session;
   const userId = session.user.id;
-
-  // Weryfikacja obecności sesji i użytkownika
   if (!userId) {
     return Astro.redirect("/login?error=session_failed", 302);
   }
 
-  // Explicitly set the session to ensure it's saved to cookies
-  // exchangeCodeForSession may not automatically call setItem in custom storage
-  const { error: setSessionError } = await supabase.auth.setSession(session);
-  if (setSessionError) {
-    // Continue anyway - we'll manually save it
-  }
+  const sessionId = await createServerSession(session.access_token, session.refresh_token);
+  Astro.cookies.set(SESSION_COOKIE_NAME, sessionId, getSessionCookieOptions());
 
-  // Manually save session to cookies since Supabase SDK may not call setItem
-  // We need to use the same Supabase client's storage to ensure consistency
-  // Force the storage to save by calling setSession again and then manually triggering storage
-  const supabaseUrl = import.meta.env.SUPABASE_URL;
-  const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
-
-  // Supabase stores the full session object as JSON
-  // We need to stringify the entire session object
-  const sessionJson = JSON.stringify({
-    access_token: session.access_token,
-    refresh_token: session.refresh_token,
-    expires_at: session.expires_at,
-    expires_in: session.expires_in,
-    token_type: session.token_type,
-    user: session.user,
-  });
-
-  const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
-
-  // Base64 – ten sam format co sync-session; surowy JSON mógł psuć Set-Cookie
-  Astro.cookies.set(cookieKey, toBase64(sessionJson), {
-    httpOnly: true,
-    secure: !isDev,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
-  });
-
-  // Also try to trigger setItem through the storage adapter by accessing it
-  // This ensures Supabase SDK knows about the session
-  try {
-    // Create a new client instance to trigger storage.setItem
-    const tempClient = getSupabaseClient(Astro.cookies);
-    await tempClient.auth.setSession(session);
-  } catch {
-    // Ignore - session may still be in cookies
-  }
-
-  // Verify that session was saved to cookies by checking if we can retrieve it
-  // This ensures the session is persisted before redirecting
-  const { data: sessionCheck } = await supabase.auth.getSession();
-  if (!sessionCheck.session) {
-    return Astro.redirect("/login?error=session_not_saved", 302);
-  }
-
-  // Krok 4: Implementacja pobrania profilu użytkownika
+  const supabase = getSupabaseClientWithToken(session.access_token);
   const { data: profile, error: profileError } = await supabase.from("profiles").select("*").eq("id", userId).single();
 
   // Obsługa błędu pobrania profilu
