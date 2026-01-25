@@ -151,8 +151,9 @@ export default function ForgotPasswordForm({
     setIsLoading(true);
 
     try {
+      const baseUrl = import.meta.env.PUBLIC_SITE_URL || window.location.origin;
       const { error: resetError } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/reset-password`,
+        redirectTo: `${baseUrl}/auth/reset-password`,
       });
 
       if (resetError) {

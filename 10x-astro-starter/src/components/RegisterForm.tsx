@@ -123,11 +123,12 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
     setIsLoading(true);
 
     try {
+      const baseUrl = import.meta.env.PUBLIC_SITE_URL || window.location.origin;
       const { error: authError } = await supabaseClient.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${baseUrl}/auth/callback`,
         },
       });
 

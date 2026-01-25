@@ -203,8 +203,8 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
 
     setIsSavingEmail(true);
     try {
-      // Get the current origin for redirect URL
-      const redirectUrl = `${window.location.origin}/dashboard`;
+      const baseUrl = import.meta.env.PUBLIC_SITE_URL || window.location.origin;
+      const redirectUrl = `${baseUrl}/dashboard`;
 
       const { error: updateError } = await supabase.auth.updateUser(
         { email: newEmail.trim() },

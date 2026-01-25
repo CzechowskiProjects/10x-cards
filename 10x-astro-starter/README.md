@@ -45,6 +45,11 @@ PUBLIC_SUPABASE_URL=your-supabase-url
 PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_URL=your-supabase-url
 SUPABASE_KEY=your-supabase-service-key
+
+# Bazowy URL aplikacji (opcjonalne). Używane w linkach weryfikacyjnych (rejestracja, reset hasła, zmiana emaila).
+# W produkcji ustaw np. PUBLIC_SITE_URL=https://gardner-ai.pages.dev
+# Gdy nie ustawione, używane jest window.location.origin.
+# PUBLIC_SITE_URL=https://gardner-ai.pages.dev
 ```
 
 **Getting OpenRouter API Key:**
@@ -102,7 +107,12 @@ Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Bez tego na `https
 - Dla **Production** (i ewentualnie **Preview**) ustaw:
   - `SUPABASE_URL`, `SUPABASE_KEY`
   - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` ← **muszą być też przy Build** (Build-time), inaczej „Błąd konfiguracji” przy logowaniu
+  - `PUBLIC_SITE_URL=https://gardner-ai.pages.dev` ← **Build** – aby linki weryfikacyjne (rejestracja, reset hasła, zmiana emaila) przekierowywały na produkcję zamiast localhost
   - `OPENROUTER_API_KEY`
+
+**Supabase – Redirect URLs:** W [Supabase Dashboard](https://supabase.com/dashboard) → **Authentication** → **URL Configuration** dodaj:
+- **Site URL:** `https://gardner-ai.pages.dev`
+- **Redirect URLs:** `https://gardner-ai.pages.dev/**`, `https://gardner-ai.pages.dev/auth/callback`, `https://gardner-ai.pages.dev/auth/reset-password`
 
 Jeśli w CF jest rozdzielenie **Build** / **Runtime**: `PUBLIC_SUPABASE_URL` i `PUBLIC_SUPABASE_ANON_KEY` włącz dla **Build** (albo dla obu). Bez tego klient nie dostanie ich w JS i formularz logowania pokaże „Błąd konfiguracji”.
 
