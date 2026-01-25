@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getSupabaseClient } from "../../db/supabase.client";
-import { getSupabaseAuthCookieKey } from "../../lib/utils/supabase-cookies";
+import { getSupabaseAuthCookieKey, toBase64 } from "../../lib/utils/supabase-cookies";
 
 /**
  * POST /api/sync-session
@@ -17,7 +17,7 @@ import { getSupabaseAuthCookieKey } from "../../lib/utils/supabase-cookies";
  */
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
-    const body = await request.json();
+    const body = (await request.json()) as { access_token?: string; refresh_token?: string };
     const { access_token, refresh_token } = body;
 
     if (!access_token || !refresh_token) {
@@ -43,7 +43,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
-    // Manually save session to cookies to ensure it's persisted
     const supabaseUrl = import.meta.env.SUPABASE_URL;
     const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
 
@@ -56,9 +55,12 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       user: data.session.user,
     });
 
+    // Base64 – wartości JSON (cudzysłowy, przecinki) mogły psuć Set-Cookie i dawać pustą wartość
+    const cookieValue = toBase64(sessionJson);
+
     const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
 
-    cookies.set(cookieKey, sessionJson, {
+    cookies.set(cookieKey, cookieValue, {
       httpOnly: true,
       secure: !isDev,
       sameSite: "lax",
@@ -66,10 +68,15 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
 
-    return new Response(JSON.stringify({ success: true }), {
+    const res = new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
+    // Jawnie dołączamy Set-Cookie – przy new Response() w APIRoute cookies.set() może nie być mergowane
+    for (const h of cookies.headers()) {
+      res.headers.append("Set-Cookie", h);
+    }
+    return res;
   } catch {
     return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,

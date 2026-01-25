@@ -200,7 +200,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
       }
 
       // Krótkie opóźnienie, żeby przeglądarka zdążyła zapisać Set-Cookie przed nawigacją
-      await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 40));
 
       // Successful login - full page reload, żeby middleware odczytał sesję z ciasteczek
       const redirectUrl = returnUrl || "/dashboard";

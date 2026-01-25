@@ -4,6 +4,31 @@
  */
 
 /**
+ * Base64 (UTF-8) encode. Używane dla wartości ciasteczka sesji – surowy JSON
+ * (cudzysłowy, przecinki) mógł psuć nagłówek Set-Cookie i dawać pustą wartość.
+ */
+export function toBase64(s: string): string {
+  try {
+    if (typeof Buffer !== "undefined") return Buffer.from(s, "utf8").toString("base64");
+  } catch {
+    /* Buffer niedostępne (edge) */
+  }
+  return btoa(unescape(encodeURIComponent(s)));
+}
+
+/**
+ * Base64 decode. getItem w supabase.client zwraca zdekodowany JSON string.
+ * Przy błędzie (stary format, raw JSON) zwraca s bez zmian.
+ */
+export function fromBase64(s: string): string {
+  try {
+    return decodeURIComponent(escape(atob(s)));
+  } catch {
+    return s;
+  }
+}
+
+/**
  * Extracts project reference from Supabase URL for cookie naming
  *
  * For production: https://xxx.supabase.co -> returns "xxx"

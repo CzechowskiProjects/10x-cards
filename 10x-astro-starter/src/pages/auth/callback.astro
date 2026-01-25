@@ -16,7 +16,7 @@
 import Layout from "../../layouts/Layout.astro";
 import { getSupabaseClient } from "../../db/supabase.client.ts";
 import { isProfileComplete } from "../../types.ts";
-import { getSupabaseAuthCookieKey } from "../../lib/utils/supabase-cookies.ts";
+import { getSupabaseAuthCookieKey, toBase64 } from "../../lib/utils/supabase-cookies";
 
 // Get query parameters
 const code = Astro.url.searchParams.get("code");
@@ -80,11 +80,10 @@ try {
     user: session.user,
   });
 
-  // Determine if we're in development mode
   const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
 
-  // Save to cookie using the same method as storage adapter
-  Astro.cookies.set(cookieKey, sessionJson, {
+  // Base64 – ten sam format co sync-session; surowy JSON mógł psuć Set-Cookie
+  Astro.cookies.set(cookieKey, toBase64(sessionJson), {
     httpOnly: true,
     secure: !isDev,
     sameSite: "lax",
