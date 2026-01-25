@@ -1,4 +1,6 @@
 {
   "name": "garder-ai",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  // Binding SESSION (wymagany przez @astrojs/cloudflare): dodaj w CF Dashboard (Settings → Bindings → KV namespace) LUB odkomentuj i wklej id z: npx wrangler kv namespace create "SESSION"
+  // "kv_namespaces": [{ "binding": "SESSION", "id": "WKLEJ_ID_NAMESPACE" }]
 }

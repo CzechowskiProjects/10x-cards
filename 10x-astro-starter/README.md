@@ -80,40 +80,47 @@ W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE
 
 #### KV namespace SESSION (wymagane – bez tego 500)
 
-Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Binding ustaw w **Cloudflare Dashboard** (nie w `wrangler.jsonc`), żeby deploy z CI przechodził.
+Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Bez tego na `https://garder-ai.pages.dev/` dostaniesz **500** i puste body.
 
-1. **Utwórz KV namespace:** Workers & Pages → KV → Create a namespace → nazwa np. `garder-ai-SESSION` → Add.
+**Krok 1 – utwórz KV namespace**
 
-2. **Podłącz do Pages:** Wejdź w projekt Pages **garder-ai** → **Settings** → **Functions** → **KV namespace bindings** → **Add binding**:
-   - Variable name: `SESSION`
-   - KV namespace: wybierz `garder-ai-SESSION`
-   - Save.
+- [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages** (lewym menu) → **KV** → **Create a namespace**
+- Nazwa: np. `garder-ai-SESSION` → **Add** → skopiuj **Namespace ID** (długi ciąg znaków).
 
-3. Zrób redeploy (push na `main` albo „Retry” w GitHub Actions).
+**Krok 2 – podłącz SESSION do projektu Pages**
 
-### 500 Internal Server Error po deployu
+- **Workers & Pages** → lista projektów → **garder-ai** → **Settings**
+- W lewej kolumnie: **Bindings** (albo **Functions** → **KV namespace bindings**, zależnie od UI)
+- **Add** → **KV namespace**:
+  - **Variable name:** `SESSION` (dokładnie tak, wielkie litery)
+  - **KV namespace:** wybierz `garder-ai-SESSION` (ten z kroku 1)
+- **Save** / **Add binding**
 
-Jeśli strona się buduje i wgrywa, ale pod adresem widzisz **500 Internal Server Error**, sprawdź:
+**Krok 3 – zmienne środowiskowe**
 
-1. **Binding KV `SESSION`**  
-   - Workers & Pages → KV → Create a namespace (np. `garder-ai-SESSION`)  
-   - Projekt Pages **garder-ai** → Settings → Functions → **KV namespace bindings** → Add:  
-     - Variable name: `SESSION`, KV namespace: `garder-ai-SESSION`
+- Ten sam projekt **garder-ai** → **Settings** → **Variables and Secrets** (lub **Environment variables**)
+- Dla **Production** (i ewentualnie **Preview**) ustaw:
+  - `SUPABASE_URL`, `SUPABASE_KEY`
+  - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`
+  - `OPENROUTER_API_KEY`
 
-2. **Zmienne środowiskowe w projekcie Pages**  
-   Projekt **garder-ai** → Settings → Environment variables (Production / Preview). Ustaw m.in.:  
-   - `SUPABASE_URL`  
-   - `SUPABASE_KEY`  
-   - `PUBLIC_SUPABASE_URL`  
-   - `PUBLIC_SUPABASE_ANON_KEY`  
-   - `OPENROUTER_API_KEY`  
+**Krok 4 – redeploy**
 
-   Bez `SUPABASE_URL` i `SUPABASE_KEY` middleware rzuca błąd przy każdym żądaniu → 500.
+- **Deployments** → trzy kropki przy ostatnim deployu → **Retry deployment**  
+  albo nowy push na `main`.
 
-3. **Logi w Cloudflare**  
-   Projekt Pages → **Functions** (lub **Real-time logs**) – tam widać faktyczny błąd (np. `Invalid binding 'SESSION'` albo `Missing Supabase environment variables`).
+---
 
-Po zmianach: **Redeploy** (Deployments → … → Retry deployment lub nowy push na `main`).
+### 500 – zobacz dokładny błąd
+
+Odpowiedź 500 zwraca puste body. Żeby zobaczyć przyczynę:
+
+1. **Workers & Pages** → **garder-ai** → **Logs** (albo **Real-time logs**, **Functions**)
+2. Otwórz `https://garder-ai.pages.dev/` w nowej karcie i odśwież
+3. W logach szukaj np.:
+   - `Invalid binding 'SESSION'` → brak lub zła nazwa binda KV
+   - `Missing Supabase environment variables` → brak `SUPABASE_URL` / `SUPABASE_KEY`
+   - inny stack/komunikat – wklej go, żeby dobrać poprawkę
 
 ## Available Scripts
 
