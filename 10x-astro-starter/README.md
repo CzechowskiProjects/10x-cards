@@ -101,8 +101,10 @@ Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Bez tego na `https
 - Ten sam projekt **garder-ai** → **Settings** → **Variables and Secrets** (lub **Environment variables**)
 - Dla **Production** (i ewentualnie **Preview**) ustaw:
   - `SUPABASE_URL`, `SUPABASE_KEY`
-  - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`
+  - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` ← **muszą być też przy Build** (Build-time), inaczej „Błąd konfiguracji” przy logowaniu
   - `OPENROUTER_API_KEY`
+
+Jeśli w CF jest rozdzielenie **Build** / **Runtime**: `PUBLIC_SUPABASE_URL` i `PUBLIC_SUPABASE_ANON_KEY` włącz dla **Build** (albo dla obu). Bez tego klient nie dostanie ich w JS i formularz logowania pokaże „Błąd konfiguracji”.
 
 **Krok 4 – redeploy**
 
@@ -121,6 +123,19 @@ Odpowiedź 500 zwraca puste body. Żeby zobaczyć przyczynę:
    - `Invalid binding 'SESSION'` → brak lub zła nazwa binda KV
    - `Missing Supabase environment variables` → brak `SUPABASE_URL` / `SUPABASE_KEY`
    - inny stack/komunikat – wklej go, żeby dobrać poprawkę
+
+---
+
+### „Błąd logowania” / „Błąd konfiguracji. Skontaktuj się z administratorem.”
+
+To się pojawia, gdy w przeglądarce brakuje `PUBLIC_SUPABASE_URL` lub `PUBLIC_SUPABASE_ANON_KEY` (hook `useSupabaseClient` zwraca `null`). Te zmienne są wstrzykiwane do JS **w czasie buildu**.
+
+**Co zrobić:**
+
+1. Projekt **garder-ai** → **Settings** → **Variables and Secrets**
+2. Upewnij się, że są ustawione: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` (ta sama URL co `SUPABASE_URL`; do `PUBLIC_SUPABASE_ANON_KEY` – **klucz anon/public** z Supabase, nie service role).
+3. **Ważne:** jeśli Cloudflare daje wybór **Build** / **Runtime** (lub **Production** / **Preview**): dla `PUBLIC_SUPABASE_*` włącz **Build** (albo oba). Same „Runtime”/„Production” bez Build nie wystarczą dla formularza logowania.
+4. Zrób **Redeploy** (nowy build), żeby te wartości trafiły do klienta. Sam „Retry” bez zmiany zmiennych może nie przebudować z nowymi env.
 
 ## Available Scripts
 
