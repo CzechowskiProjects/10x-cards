@@ -44,7 +44,9 @@ OPENROUTER_API_KEY=your-openrouter-api-key-here
 PUBLIC_SUPABASE_URL=your-supabase-url
 PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_URL=your-supabase-url
-SUPABASE_KEY=your-supabase-service-key
+SUPABASE_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+SUPABASE_JWT_SECRET=your-jwt-secret-from-supabase-api-settings
 
 # Bazowy URL aplikacji (opcjonalne). Używane w linkach weryfikacyjnych (rejestracja, reset hasła, zmiana emaila).
 # W produkcji ustaw np. PUBLIC_SITE_URL=https://gardner-ai.pages.dev
@@ -105,7 +107,9 @@ Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Bez tego na `https
 
 - Ten sam projekt **garder-ai** → **Settings** → **Variables and Secrets** (lub **Environment variables**)
 - Dla **Production** (i ewentualnie **Preview**) ustaw:
-  - `SUPABASE_URL`, `SUPABASE_KEY`
+  - `SUPABASE_URL`, `SUPABASE_KEY` (anon)
+  - `SUPABASE_SERVICE_ROLE_KEY` ← **wymagane przy sesjach w DB** (middleware, logowanie, callback). Bez tego: 500 przy requeście z ciasteczkiem sesji.
+  - `SUPABASE_JWT_SECRET` ← **wymagane przy sesjach w DB** (zapis sesji: Supabase → Project Settings → API → JWT Secret). Bez tego: 500 przy logowaniu / OAuth callback.
   - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` ← **muszą być też przy Build** (Build-time), inaczej „Błąd konfiguracji” przy logowaniu
   - `PUBLIC_SITE_URL=https://gardner-ai.pages.dev` ← **Build** – aby linki weryfikacyjne (rejestracja, reset hasła, zmiana emaila) przekierowywały na produkcję zamiast localhost
   - `OPENROUTER_API_KEY`
@@ -131,8 +135,10 @@ Odpowiedź 500 zwraca puste body. Żeby zobaczyć przyczynę:
 1. **Workers & Pages** → **garder-ai** → **Logs** (albo **Real-time logs**, **Functions**)
 2. Otwórz `https://garder-ai.pages.dev/` w nowej karcie i odśwież
 3. W logach szukaj np.:
-   - `Invalid binding 'SESSION'` → brak lub zła nazwa binda KV
+   - `Invalid binding 'SESSION'` → brak lub zła nazwa binda KV (Krok 2 wyżej)
    - `Missing Supabase environment variables` → brak `SUPABASE_URL` / `SUPABASE_KEY`
+   - `Missing SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_JWT_SECRET` → brak zmiennych do sesji w DB (Krok 3). Bez `SUPABASE_SERVICE_ROLE_KEY` middleware rzuca przy ciasteczku sesji; bez `SUPABASE_JWT_SECRET` 500 przy logowaniu i OAuth callback.
+   - `relation "user_sessions" does not exist` → zastosuj migrację: `supabase db push` albo SQL z `supabase/migrations/20260125000000_create_user_sessions_table.sql` w Supabase → SQL Editor.
    - inny stack/komunikat – wklej go, żeby dobrać poprawkę
 
 ---

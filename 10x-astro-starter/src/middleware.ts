@@ -11,9 +11,10 @@ import { SESSION_COOKIE_NAME, getSessionFromDb, updateSessionTokens, deleteSessi
  */
 export const onRequest: MiddlewareHandler = async (context, next) => {
   const getAnon = () => getSupabaseClient();
+  const hasServiceKey = !!import.meta.env.SUPABASE_SERVICE_ROLE_KEY;
   const clearAndAnon = (sessionId?: string) => {
     if (sessionId) {
-      deleteSession(sessionId).catch(() => undefined);
+      if (hasServiceKey) deleteSession(sessionId).catch(() => undefined);
       context.cookies.delete(SESSION_COOKIE_NAME, { path: "/" });
     }
     context.locals.supabase = getAnon();
@@ -25,6 +26,10 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
     if (!sessionId) {
       context.locals.supabase = getAnon();
       context.locals.session = null;
+      return next();
+    }
+    if (!hasServiceKey) {
+      clearAndAnon(sessionId);
       return next();
     }
 
