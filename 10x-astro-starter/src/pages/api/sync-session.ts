@@ -60,9 +60,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const maxAge = 60 * 60 * 24 * 7; // 7 days
 
     // Ręczny Set-Cookie – cookies.set() + cookies.headers() na Cloudflare bywa puste w APIRoute
-    const setCookie =
-      `${cookieKey}=${cookieValue}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` +
-      (isDev ? "" : "; Secure");
+    const setCookie = `${cookieKey}=${cookieValue}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` + (isDev ? "" : "; Secure");
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
