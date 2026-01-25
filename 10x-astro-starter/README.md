@@ -74,7 +74,7 @@ Workflow `master.yml` wdraża na Cloudflare Pages przy pushu na `main`. W repozy
 
 - **Secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
 
-W workflow nazwa projektu Pages to `10x-cards` (w `.github/workflows/master.yml`).
+W workflow nazwa projektu Pages to `garder-ai` (w `.github/workflows/master.yml`).
 
 W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE_URL`, `SUPABASE_KEY`, `OPENROUTER_API_KEY`).
 
