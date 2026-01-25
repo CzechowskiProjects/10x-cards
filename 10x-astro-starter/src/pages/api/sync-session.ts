@@ -56,24 +56,39 @@ export const POST: APIRoute = async ({ request }) => {
       token_type: data.session.token_type,
       user: u ? { id: u.id, email: u.email ?? null } : null,
     });
+    if (sessionJson.length < 20) {
+      console.error("[sync-session] sessionJson too short:", sessionJson.length);
+      return new Response(JSON.stringify({ error: "Invalid session" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     const cookieValue = toBase64(sessionJson);
+    if (!cookieValue || cookieValue.length < 10) {
+      console.error("[sync-session] cookie value too short:", cookieValue?.length ?? 0);
+      return new Response(JSON.stringify({ error: "Failed to encode session" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (cookieValue.length > 4000) {
       console.error("[sync-session] cookie too large:", cookieValue.length);
     }
     const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
     const maxAge = 60 * 60 * 24 * 7; // 7 days
 
+    // Wartość w cudzysłowach – base64 ma "="; bez cudzysłowów część parserów może uciąć
     const setCookie =
-      `${cookieKey}=${cookieValue}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` + (isDev ? "" : "; Secure");
+      `${cookieKey}="${cookieValue}"; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` + (isDev ? "" : "; Secure");
 
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Set-Cookie": setCookie,
-      },
-    });
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "Set-Cookie": setCookie,
+      "X-Debug-Cookie-Len": String(cookieValue.length),
+    };
+
+    return new Response(JSON.stringify({ success: true }), { status: 200, headers });
   } catch (err) {
     console.error("[sync-session] error:", err instanceof Error ? err.message : String(err));
     return new Response(JSON.stringify({ error: "Internal server error" }), {
