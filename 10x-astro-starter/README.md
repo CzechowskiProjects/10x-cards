@@ -80,18 +80,16 @@ W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE
 
 #### KV namespace SESSION (wymagane – bez tego 500)
 
-Adapter `@astrojs/cloudflare` korzysta z binda **SESSION** do KV. Bez niego aplikacja zwraca 500.
+Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Binding ustaw w **Cloudflare Dashboard** (nie w `wrangler.jsonc`), żeby deploy z CI przechodził.
 
-1. Utwórz namespace i skopiuj ID:
-   ```bash
-   cd 10x-astro-starter
-   npx wrangler kv:namespace create SESSION
-   ```
-   W outputcie będzie `id = "..."` – skopiuj tę wartość.
+1. **Utwórz KV namespace:** Workers & Pages → KV → Create a namespace → nazwa np. `garder-ai-SESSION` → Add.
 
-2. Wklej ID do `wrangler.jsonc` w `kv_namespaces[0].id` (zamień `YOUR_KV_NAMESPACE_ID`).
+2. **Podłącz do Pages:** Wejdź w projekt Pages **garder-ai** → **Settings** → **Functions** → **KV namespace bindings** → **Add binding**:
+   - Variable name: `SESSION`
+   - KV namespace: wybierz `garder-ai-SESSION`
+   - Save.
 
-3. Zrób commit, push i redeploy.
+3. Zrób redeploy (push na `main` albo „Retry” w GitHub Actions).
 
 ## Available Scripts
 
