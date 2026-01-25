@@ -1,4 +1,6 @@
 {
   "name": "garder-ai",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  // Celowo: przecinek powyżej + brak kolejnej właściwości → ParseError; CF pomija plik i używa ustawień z Dashboard (SESSION itd.). Wersja „poprawna” JSON powodowała, że CF brał wrangler jako source of truth i bindings z Dashboard przestawały działać.
+  // "kv_namespaces": [{ "binding": "SESSION", "id": "WKLEJ_ID_NAMESPACE" }]
 }
