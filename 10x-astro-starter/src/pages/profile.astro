@@ -66,7 +66,7 @@ const returnUrl = Astro.url.searchParams.get("returnUrl") || undefined;
 
       <!-- Profile Form -->
       <section aria-labelledby="profile-heading">
-        <h1 id="profile-heading" class="sr-only">Konfiguracja profilu</h1>
+        <h1 id="profile-heading" class="sr-only">Konfiguracja specyfiki ogrodu</h1>
         <ProfileForm client:load session={session} returnUrl={returnUrl} />
       </section>
     </div>

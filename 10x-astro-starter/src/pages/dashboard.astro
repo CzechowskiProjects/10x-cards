@@ -13,6 +13,7 @@
  * - Redirect to login if not authenticated
  */
 import Layout from "../layouts/Layout.astro";
+import DashboardGreeting from "../components/DashboardGreeting";
 import ProfileStatusCard from "../components/ProfileStatusCard";
 import QuickActions from "../components/QuickActions";
 import PlansSummary from "../components/PlansSummary";
@@ -47,6 +48,18 @@ if (supabase) {
     return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
   }
 }
+
+// Pobierz display_name do powitania: "Witaj, [nazwa]" lub "Witaj, [email]"
+let displayName: string | null = null;
+if (supabase && session?.user?.id) {
+  const { data } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", session.user.id)
+    .single();
+  displayName = data?.display_name ?? null;
+}
+const userEmail = session?.user?.email ?? "";
 ---
 
 <Layout title="Dashboard - GardenPlanner AI">
@@ -59,7 +72,7 @@ if (supabase) {
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="text-center sm:text-left space-y-2 flex-1">
           <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
-          <p class="text-gray-600 dark:text-gray-400">Zarządzaj swoim ogrodem i planami</p>
+          <DashboardGreeting client:load initialDisplayName={displayName} email={userEmail} />
         </div>
         <div class="flex-shrink-0">
           <LogoutButton client:load />

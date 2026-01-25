@@ -412,11 +412,19 @@ export class OpenRouterService {
       case 402:
         throw new OpenRouterQuotaError("Quota exceeded. Please check your OpenRouter account balance.");
       case 429: {
-        const retryAfter = response.headers.get("Retry-After");
-        const rateLimitError = new OpenRouterRateLimitError(`Rate limit exceeded: ${errorMessage}`);
-        if (retryAfter) {
-          rateLimitError.retryAfter = parseInt(retryAfter, 10);
+        let retryAfter: number | undefined;
+        const header = response.headers.get("Retry-After");
+        if (header) {
+          const n = parseInt(header, 10);
+          if (!Number.isNaN(n)) retryAfter = n;
         }
+        if (retryAfter === undefined && errorData && typeof errorData === "object") {
+          const d = errorData as Record<string, unknown>;
+          const fromBody = d.retry_after ?? (d.error as Record<string, unknown> | undefined)?.retry_after;
+          if (typeof fromBody === "number" && !Number.isNaN(fromBody)) retryAfter = fromBody;
+        }
+        const rateLimitError = new OpenRouterRateLimitError(`Rate limit exceeded: ${errorMessage}`);
+        if (retryAfter != null) rateLimitError.retryAfter = retryAfter;
         throw rateLimitError;
       }
       default:

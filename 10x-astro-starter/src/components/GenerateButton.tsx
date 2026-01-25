@@ -51,7 +51,7 @@ export default function GenerateButton({ onClick, disabled, isLoading }: Generat
           <span>Generowanie...</span>
         </>
       ) : (
-        <span>Generuj plan</span>
+        <span>Przygotuj aranżację</span>
       )}
     </Button>
   );

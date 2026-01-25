@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
+import { Leaf } from "lucide-react";
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -509,9 +510,12 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Konfiguracja profilu</CardTitle>
-        <CardDescription>
-          Uzupełnij swoje preferencje ogrodnicze, aby móc generować spersonalizowane plany nasadzeń.
+        <CardTitle id="profile-form-title" className="flex items-center gap-2">
+          <Leaf className="h-5 w-5 text-primary" aria-hidden="true" />
+          Konfiguracja specyfiki ogrodu
+        </CardTitle>
+        <CardDescription id="profile-form-description">
+          Uzupełnij specyfikę ogrodu. Dane są używane do generowania spersonalizowanych aranżacji.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -697,7 +701,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
             <Button
               type="submit"
               disabled={isSaving || !isValid || !hasChanges}
-              aria-label="Zapisz zmiany w profilu"
+              aria-label="Zapisz specyfikę ogrodu"
               aria-busy={isSaving}
             >
               {isSaving ? (

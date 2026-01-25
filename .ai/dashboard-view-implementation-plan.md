@@ -2,7 +2,7 @@
 
 ## 1. Przegląd
 
-Widok "Dashboard" (`/dashboard`) to chroniona strona aplikacji GardenPlanner AI, która służy jako centralny punkt nawigacji dla zalogowanych użytkowników. Widok wyświetla status profilu użytkownika (kompletny/niekompletny), opcjonalne szybkie statystyki (liczba zapisanych planów) oraz szybkie linki do głównych funkcji aplikacji: generatora planów, listy planów i profilu. Widok jest zaimplementowany jako strona Astro z React islands dla interaktywnych komponentów.
+Widok "Dashboard" (`/dashboard`) to chroniona strona aplikacji GardenPlanner AI, która służy jako centralny punkt nawigacji dla zalogowanych użytkowników. Widok wyświetla status specyfiki ogrodu (kompletny/niekompletny), opcjonalne szybkie statystyki (liczba zapisanych planów) oraz szybkie linki do głównych funkcji aplikacji: generatora aranżacji, Style / aranżacje ogrodu i Specyfika ogrodu. Widok jest zaimplementowany jako strona Astro z React islands dla interaktywnych komponentów.
 
 **Główne funkcjonalności:**
 - Wyświetlanie statusu profilu użytkownika z wizualnymi wskaźnikami (ikony, kolory)
@@ -139,18 +139,18 @@ Komponent wyświetla dwie główne sekcje:
    - Nazwa użytkownika (`display_name` z profilu) z przyciskiem edycji
    - Adres e-mail (pobierany z `supabase.auth.getUser()`) z przyciskiem edycji
    - Hasło (maskowane `••••••••`) z przyciskiem edycji
-2. **Preferencje ogrodnicze** - wyświetla status kompletności profilu z paskiem postępu
+2. **Specyfika ogrodu** - wyświetla status kompletności profilu z paskiem postępu
 
 ---
 
 ### QuickActions.tsx
 
-**Opis komponentu:** React island wyświetlający szybkie linki do głównych funkcji aplikacji: generatora planów, listy planów i profilu.
+**Opis komponentu:** React island wyświetlający szybkie linki do głównych funkcji aplikacji: generatora aranżacji, Style / aranżacje ogrodu i Specyfika ogrodu.
 
 **Główne elementy:**
 - Tablica akcji z konfiguracją (ścieżka, ikona, tytuł, opis)
 - `Card` (shadcn/ui) dla każdej akcji
-- Ikony (lucide-react): `Sparkles` (generator), `List` (plany), `User` (profil)
+- Ikony (lucide-react): `Sparkles` (Generator aranżacji), `List` (Style / aranżacje ogrodu), `Leaf` lub `Sprout` (Specyfika ogrodu)
 - Grid layout (1 kolumna mobile, 2-3 desktop)
 - Linki jako `Button` komponenty z nawigacją
 
@@ -160,7 +160,7 @@ Komponent wyświetla dwie główne sekcje:
 
 **Obsługiwana walidacja:**
 - Sprawdzenie czy użytkownik jest zalogowany przed nawigacją
-- Jeśli próba przejścia do generatora z niekompletnym profilem → przekierowanie do profilu z komunikatem
+- Jeśli próba przejścia do generatora aranżacji z niekompletnym profilem → przekierowanie do profilu z komunikatem
 
 **Typy:**
 - `QuickAction` - typ dla konfiguracji akcji:
@@ -223,10 +223,11 @@ interface PlansSummaryProps {
 
 ### DashboardHeader.tsx (opcjonalny)
 
-**Opis komponentu:** Nagłówek sekcji dashboard z tytułem "Dashboard" lub "Witaj, [imię użytkownika]".
+**Opis komponentu:** Nagłówek sekcji dashboard z tytułem "Dashboard" oraz powitaniem: jeśli ustawiona nazwa użytkownika (`display_name`) — "witaj, [podana nazwa]", jeśli brak nazwy — wyświetl e-mail użytkownika.
 
 **Główne elementy:**
-- Nagłówek H1: "Dashboard" lub spersonalizowany
+- Nagłówek H1: "Dashboard"
+- Powitanie pod nagłówkiem: "witaj, [display_name]" gdy `display_name` ustawione, w przeciwnym razie e-mail użytkownika
 - Opcjonalnie: avatar użytkownika z `user_metadata`
 
 **Obsługiwane zdarzenia:** Brak
@@ -234,12 +235,13 @@ interface PlansSummaryProps {
 **Obsługiwana walidacja:** Brak
 
 **Typy:**
-- `Session` - typ dla sesji użytkownika (dla wyciągnięcia `user_metadata`)
+- `Session` - typ dla sesji użytkownika (dla `user.email` oraz `user_metadata`)
 
 **Propsy:**
 ```typescript
 interface DashboardHeaderProps {
   session: Session | null;
+  displayName?: string | null; // z tabeli profiles – gdy ustawione: "witaj, [displayName]"; gdy null: wyświetl session.user.email
 }
 ```
 
@@ -378,9 +380,9 @@ interface ProfileStatusViewModel {
 - `isComplete: boolean` - Flaga kompletności profilu
 - `statusIcon: React.ComponentType` - Komponent ikony (CheckCircle2 lub AlertCircle)
 - `statusColor: string` - Klasa Tailwind dla koloru (np. "text-green-500" lub "text-yellow-500")
-- `statusMessage: string` - Komunikat statusu (np. "Profil kompletny" lub "Uzupełnij profil")
+- `statusMessage: string` - Komunikat statusu (np. "Specyfika ogrodu kompletna" lub "Uzupełnij specyfikę ogrodu")
 - `missingFields: string[]` - Lista brakujących pól (dla wyświetlenia w alercie)
-- `completionPercentage: number` - Procent uzupełnienia profilu (0-100)
+- `completionPercentage: number` - Procent uzupełnienia specyfiki ogrodu (0-100). Wyświetlany jako: "Specyfika ogrodu uzupełniona w X%"
 
 ---
 
@@ -406,7 +408,7 @@ interface QuickActionViewModel {
 - `icon: React.ComponentType` - Komponent ikony
 - `title: string` - Tytuł akcji
 - `description: string` - Opis akcji
-- `disabled: boolean` - Flaga wyłączenia akcji (np. generator gdy profil niekompletny)
+- `disabled: boolean` - Flaga wyłączenia akcji (np. generator aranżacji gdy profil niekompletny)
 - `badge?: string` - Opcjonalny badge (np. "Nowy" dla nowych funkcji)
 
 ---
@@ -714,9 +716,9 @@ const loadPlans = async () => {
 
 ---
 
-### 8.2 Kliknięcie w link "Uzupełnij profil"
+### 8.2 Kliknięcie w link "Uzupełnij specyfikę ogrodu"
 
-**Akcja:** Użytkownik klika link w alercie niekompletnego profilu  
+**Akcja:** Użytkownik klika link w alercie niekompletnej specyfiki ogrodu  
 **Rezultat:** Przekierowanie do `/profile`
 
 **Obsługa:**
@@ -728,9 +730,9 @@ const handleCompleteProfile = () => {
 
 ---
 
-### 8.3 Kliknięcie w kartę "Generator planów"
+### 8.3 Kliknięcie w kartę "Generator aranżacji"
 
-**Akcja:** Użytkownik klika kartę "Generator planów" w `QuickActions`  
+**Akcja:** Użytkownik klika kartę "Generator aranżacji" w `QuickActions`  
 **Rezultat:**
 1. Jeśli profil kompletny → przekierowanie do `/generate`
 2. Jeśli profil niekompletny → przekierowanie do `/profile` z komunikatem
@@ -739,7 +741,7 @@ const handleCompleteProfile = () => {
 ```typescript
 const handleNavigate = (path: string) => {
   if (path === '/generate' && !isProfileComplete) {
-    toast.warning('Uzupełnij profil, aby wygenerować plan');
+    toast.warning('Uzupełnij specyfikę ogrodu, aby wygenerować aranżację');
     window.location.href = '/profile';
     return;
   }
@@ -749,9 +751,9 @@ const handleNavigate = (path: string) => {
 
 ---
 
-### 8.4 Kliknięcie w kartę "Moje plany"
+### 8.4 Kliknięcie w kartę "Style / aranżacje ogrodu"
 
-**Akcja:** Użytkownik klika kartę "Moje plany" w `QuickActions`  
+**Akcja:** Użytkownik klika kartę "Style / aranżacje ogrodu" w `QuickActions`  
 **Rezultat:** Przekierowanie do `/plans`
 
 **Obsługa:**
@@ -763,9 +765,9 @@ const handleNavigate = (path: string) => {
 
 ---
 
-### 8.5 Kliknięcie w kartę "Profil"
+### 8.5 Kliknięcie w kartę "Specyfika ogrodu"
 
-**Akcja:** Użytkownik klika kartę "Profil" w `QuickActions`  
+**Akcja:** Użytkownik klika kartę "Specyfika ogrodu" w `QuickActions`  
 **Rezultat:** Przekierowanie do `/profile`
 
 **Obsługa:**
@@ -910,13 +912,13 @@ const handleSavePassword = async () => {
 **Weryfikacja:** Funkcja `isProfileComplete()` sprawdza czy wszystkie pola są wypełnione  
 **Komponenty:** `ProfileStatusCard`, `QuickActions`  
 **Wpływ na UI:**
-- Jeśli profil kompletny:
-  - Zielona ikona i komunikat "Profil kompletny"
+- Jeśli specyfika ogrodu kompletna:
+  - Zielona ikona i komunikat "Specyfika ogrodu kompletna"
   - Wszystkie akcje są dostępne
-- Jeśli profil niekompletny:
-  - Żółta/czerwona ikona i komunikat "Uzupełnij profil"
+- Jeśli specyfika ogrodu niekompletna:
+  - Żółta/czerwona ikona i komunikat "Uzupełnij specyfikę ogrodu"
   - Alert z linkiem do `/profile`
-  - Generator planów jest wyłączony lub przekierowuje do profilu
+  - Generator aranżacji jest wyłączony lub przekierowuje do `/profile`
 
 **Implementacja:**
 ```typescript
@@ -1086,7 +1088,7 @@ if (error?.message.includes('network') || error?.message.includes('timeout')) {
 ### 10.6 Obsługa przypadków brzegowych
 
 **Profil częściowo wypełniony:**
-- Wyświetlenie procentu uzupełnienia profilu (np. "Profil uzupełniony w 50%")
+- Wyświetlenie procentu uzupełnienia (np. "Specyfika ogrodu uzupełniona w 50%")
 - Lista brakujących pól w alercie
 
 **Brak planów:**
@@ -1188,8 +1190,8 @@ if (errorMessage.includes("already registered")) {
    - Error state: komunikat błędu z przyciskiem retry
    - Success state: `Card` z **dwoma sekcjami:**
      - **Dane konta** - email, nazwa użytkownika, hasło z przyciskami edycji
-     - **Preferencje ogrodnicze** - status profilu z paskiem postępu
-   - Alert jeśli profil niekompletny
+     - **Specyfika ogrodu** - status z paskiem postępu i tekstem "Specyfika ogrodu uzupełniona w X%"
+   - Alert jeśli specyfika niekompletna
    - **Dialogi modalne dla edycji danych konta**
 
 ---
@@ -1199,8 +1201,8 @@ if (errorMessage.includes("already registered")) {
 1. Utworzyć plik `src/components/QuickActions.tsx`
 2. Zaimportować wymagane zależności:
    - Komponenty shadcn/ui: `Card`, `Button`
-   - Ikony (lucide-react): `Sparkles`, `List`, `User`
-3. Zdefiniować konfigurację akcji (tablica `QuickAction`)
+   - Ikony (lucide-react): `Sparkles`, `List`, `Leaf` lub `Sprout`
+3. Zdefiniować konfigurację akcji (tablica `QuickAction`): Generator aranżacji (Sparkles), Style / aranżacje ogrodu (List) → `/plans`, Specyfika ogrodu (Leaf/Sprout) → `/profile`
 4. Zaimplementować funkcję `handleNavigate()` z walidacją profilu
 5. Zaimplementować renderowanie:
    - Grid layout (1 kolumna mobile, 2-3 desktop)
@@ -1282,7 +1284,7 @@ if (errorMessage.includes("already registered")) {
 2. Użyć `useToast()` hook w komponentach do wyświetlania powiadomień
 3. Dodać toasty dla:
    - Błędy ładowania profilu/planów
-   - Ostrzeżenia (np. profil niekompletny przy próbie użycia generatora)
+   - Ostrzeżenia (np. profil niekompletny przy próbie użycia generatora aranżacji)
 
 ---
 
@@ -1303,9 +1305,9 @@ if (errorMessage.includes("already registered")) {
 ### Krok 9: Dostępność (a11y)
 
 1. Dodać ARIA labels dla:
-   - Kart akcji: `aria-label="Przejdź do generatora planów"`
-   - Statusu profilu: `aria-label="Status profilu: kompletny"`
-   - Linków: `aria-label="Uzupełnij profil"`
+   - Kart akcji: `aria-label="Przejdź do generatora aranżacji"`, `aria-label="Przejdź do style / aranżacje ogrodu"`, `aria-label="Przejdź do specyfiki ogrodu"`
+   - Statusu: `aria-label="Specyfika ogrodu: kompletna"`
+   - Linków: `aria-label="Uzupełnij specyfikę ogrodu"`
 2. Dodać `aria-describedby` dla komunikatów statusu
 3. Dodać keyboard navigation:
    - Tab order

@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { CheckCircle2, AlertCircle, Mail, User, Lock, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
+import { PROFILE_UPDATED_EVENT } from "@/components/DashboardGreeting";
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -164,19 +165,24 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
   const handleSaveDisplayName = async () => {
     if (!supabase || !session) return;
 
+    const savedName = newDisplayName.trim() || null;
     setIsSavingName(true);
     try {
       const { error: updateError } = await supabase
         .from("profiles")
-        .update({ display_name: newDisplayName.trim() || null })
+        .update({ display_name: savedName })
         .eq("id", session.user.id);
 
       if (updateError) throw updateError;
 
-      setProfile((prev) => (prev ? { ...prev, display_name: newDisplayName.trim() || null } : null));
+      setProfile((prev) => (prev ? { ...prev, display_name: savedName } : null));
       setIsEditNameOpen(false);
       setNewDisplayName("");
       toast.success("Nazwa użytkownika została zaktualizowana");
+      // Powiadom DashboardGreeting, żeby odświeżył powitanie bez przeładowania strony
+      window.dispatchEvent(
+        new CustomEvent(PROFILE_UPDATED_EVENT, { detail: { displayName: savedName } })
+      );
     } catch {
       toast.error("Nie udało się zaktualizować nazwy użytkownika");
     } finally {
@@ -293,7 +299,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
   // Determine status icon and color
   const StatusIcon = isComplete ? CheckCircle2 : AlertCircle;
   const statusColor = getProfileStatusColor(isComplete);
-  const statusMessage = isComplete ? "Profil kompletny" : `Profil uzupełniony w ${completionPercentage}%`;
+  const statusMessage = isComplete ? "Specyfika ogrodu kompletna" : `Specyfika ogrodu uzupełniona w ${completionPercentage}%`;
 
   // Get user data
   const userEmail = currentUserEmail;
@@ -500,7 +506,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
         {/* Profile completeness section */}
         <div className="space-y-4 pt-2">
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
-            Preferencje ogrodnicze
+            Specyfika ogrodu
           </h3>
 
           {/* Status indicator */}
@@ -528,7 +534,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
                 aria-valuenow={completionPercentage}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={`Profil uzupełniony w ${completionPercentage}%`}
+                aria-label={`Specyfika ogrodu uzupełniona w ${completionPercentage}%`}
               />
             </div>
           )}
@@ -537,16 +543,16 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
           {!isComplete && (
             <Alert variant="default" className="border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20">
               <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
-              <AlertTitle className="text-yellow-800 dark:text-yellow-200">Uzupełnij profil</AlertTitle>
+              <AlertTitle className="text-yellow-800 dark:text-yellow-200">Uzupełnij specyfikę ogrodu</AlertTitle>
               <AlertDescription className="text-yellow-700 dark:text-yellow-300">
-                Aby móc korzystać z generatora planów, musisz uzupełnić wszystkie wymagane pola profilu.
+                Aby móc korzystać z generatora aranżacji, musisz uzupełnić wszystkie wymagane pola specyfiki ogrodu.{" "}
                 <Button
                   onClick={handleCompleteProfile}
                   variant="link"
                   className="p-0 h-auto ml-1 text-yellow-800 dark:text-yellow-200 underline"
-                  aria-label="Przejdź do profilu, aby uzupełnić brakujące pola"
+                  aria-label="Uzupełnij specyfikę ogrodu"
                 >
-                  Przejdź do profilu
+                  Uzupełnij specyfikę ogrodu
                 </Button>
               </AlertDescription>
             </Alert>
@@ -555,7 +561,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
           {/* Link to profile settings for complete profiles */}
           {isComplete && (
             <Button onClick={handleCompleteProfile} variant="outline" size="sm">
-              Edytuj preferencje ogrodnicze
+              Edytuj specyfikę ogrodu
             </Button>
           )}
         </div>

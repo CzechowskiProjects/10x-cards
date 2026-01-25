@@ -56,9 +56,9 @@ if (session === null) {
 
 **Features:**
 - Quick action cards for:
-  - Generator planów (`/generate`)
-  - Moje plany (`/plans`)
-  - Profil (`/profile`)
+  - Generator aranżacji (`/generate`)
+  - Style / aranżacje ogrodu (`/plans`)
+  - Specyfika ogrodu (`/profile`)
 - Validates profile completeness before navigation
 - **Disables generator if profile incomplete** (but still shows the card)
 - Responsive grid layout

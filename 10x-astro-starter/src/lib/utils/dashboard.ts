@@ -44,47 +44,47 @@ export function getProfileStatusColor(isComplete: boolean): string {
  * Formats plan count with correct Polish grammatical form.
  *
  * Handles Polish pluralization rules:
- * - 1 plan
- * - 2-4 plany
- * - 5+ planów
- * - 0 planów
+ * - 1 aranżacja
+ * - 2-4 aranżacje
+ * - 5+ aranżacji
+ * - 0 aranżacji
  *
- * @param count - Number of plans
+ * @param count - Number of plans (aranżacji)
  * @returns Formatted string with correct form
  *
  * @example
  * ```ts
- * formatPlansCount(1); // "1 plan"
- * formatPlansCount(2); // "2 plany"
- * formatPlansCount(5); // "5 planów"
- * formatPlansCount(0); // "0 planów"
+ * formatPlansCount(1); // "1 aranżacja"
+ * formatPlansCount(2); // "2 aranżacje"
+ * formatPlansCount(5); // "5 aranżacji"
+ * formatPlansCount(0); // "0 aranżacji"
  * ```
  */
 export function formatPlansCount(count: number): string {
   if (count === 0) {
-    return "0 planów";
+    return "0 aranżacji";
   }
 
   if (count === 1) {
-    return "1 plan";
+    return "1 aranżacja";
   }
 
-  // Polish pluralization: 2-4 use "plany", 5+ use "planów"
+  // Polish pluralization: 2-4 use "aranżacje", 5+ use "aranżacji"
   const lastDigit = count % 10;
   const lastTwoDigits = count % 100;
 
-  // Special cases for 12-14 (use "planów")
+  // Special cases for 12-14 (use "aranżacji")
   if (lastTwoDigits >= 12 && lastTwoDigits <= 14) {
-    return `${count} planów`;
+    return `${count} aranżacji`;
   }
 
-  // 2-4 use "plany"
+  // 2-4 use "aranżacje"
   if (lastDigit >= 2 && lastDigit <= 4) {
-    return `${count} plany`;
+    return `${count} aranżacje`;
   }
 
-  // 5-9, 0, 1 (when not exactly 1), 11, 15+ use "planów"
-  return `${count} planów`;
+  // 5-9, 0, 1 (when not exactly 1), 11, 15+ use "aranżacji"
+  return `${count} aranżacji`;
 }
 
 /**

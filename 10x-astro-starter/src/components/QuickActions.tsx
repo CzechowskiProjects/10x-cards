@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Sparkles, List, User } from "lucide-react";
+import { Sparkles, List, Leaf } from "lucide-react";
 import { toast } from "sonner";
 
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
@@ -95,7 +95,7 @@ export default function QuickActions({ session }: QuickActionsProps) {
   const handleNavigate = (path: string, action: QuickAction) => {
     // If trying to access generator with incomplete profile, redirect to profile
     if (path === "/generate" && !isProfileCompleteValue) {
-      toast.warning("Uzupełnij profil, aby wygenerować plan");
+      toast.warning("Uzupełnij specyfikę ogrodu, aby wygenerować aranżację");
       window.location.href = "/profile";
       return;
     }
@@ -114,23 +114,23 @@ export default function QuickActions({ session }: QuickActionsProps) {
       id: "generate",
       path: "/generate",
       icon: Sparkles,
-      title: "Generator planów",
-      description: "Wygeneruj spersonalizowany plan ogrodu z pomocą AI",
+      title: "Generator aranżacji",
+      description: "Wygeneruj spersonalizowaną aranżację ogrodu z pomocą AI",
       disabled: !isProfileCompleteValue && !isLoadingProfile,
     },
     {
       id: "plans",
       path: "/plans",
       icon: List,
-      title: "Moje plany",
-      description: "Przeglądaj i zarządzaj swoimi zapisanymi planami",
+      title: "Style / aranżacje ogrodu",
+      description: "Przeglądaj i zarządzaj swoimi zapisanymi planami oraz aranżacjami",
     },
     {
       id: "profile",
       path: "/profile",
-      icon: User,
-      title: "Profil",
-      description: "Zarządzaj swoimi preferencjami ogrodniczymi",
+      icon: Leaf,
+      title: "Specyfika ogrodu",
+      description: "Zarządzaj specyfiką ogrodu (strefa klimatyczna, gleba, nasłonecznienie)",
     },
   ];
 
@@ -181,7 +181,7 @@ export default function QuickActions({ session }: QuickActionsProps) {
               <CardContent>
                 <CardDescription className="text-sm">{action.description}</CardDescription>
                 {action.disabled && (
-                  <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">Wymaga uzupełnienia profilu</p>
+                  <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">Wymaga uzupełnienia specyfiki ogrodu</p>
                 )}
               </CardContent>
             </Card>

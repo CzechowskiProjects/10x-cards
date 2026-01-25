@@ -60,7 +60,7 @@ if (supabase && session?.user?.id) {
 }
 ---
 
-<Layout title="Generator planów - GardenPlanner AI">
+<Layout title="Generator aranżacji - GardenPlanner AI">
   <main
     class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 px-4 sm:px-6 lg:px-8"
     role="main"
@@ -68,15 +68,15 @@ if (supabase && session?.user?.id) {
     <div class="max-w-4xl mx-auto space-y-8">
       <!-- Page Header -->
       <div class="text-center space-y-2">
-        <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Generator planów ogrodowych</h1>
+        <h1 class="text-4xl font-bold text-gray-900 dark:text-gray-100">Generator aranżacji ogrodu</h1>
         <p class="text-gray-600 dark:text-gray-400">
-          Opisz swoje oczekiwania, a AI stworzy dla Ciebie spersonalizowany plan ogrodu
+          Opisz swoje oczekiwania, a AI stworzy dla Ciebie spersonalizowaną aranżację ogrodu
         </p>
       </div>
 
       <!-- Generator Form -->
       <section aria-labelledby="generator-form-heading">
-        <h2 id="generator-form-heading" class="sr-only">Formularz generowania planu</h2>
+        <h2 id="generator-form-heading" class="sr-only">Formularz generowania aranżacji</h2>
         <GeneratorForm client:load session={session} initialProfile={initialProfile} />
       </section>
     </div>

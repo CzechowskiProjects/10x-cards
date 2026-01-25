@@ -66,6 +66,16 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
     setError(null);
 
     try {
+      // Ustaw sesję z propsa — klient Supabase w przeglądarce używa localStorage,
+      // a przy logowaniu OAuth sesja jest tylko w ciasteczkach (serwer).
+      // setSession zapisze JWT w kliencie, dzięki czemu zapytanie do plans przejdzie RLS.
+      if (session.access_token && session.refresh_token) {
+        await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+      }
+
       const {
         data: { user },
       } = await supabase.auth.getUser();

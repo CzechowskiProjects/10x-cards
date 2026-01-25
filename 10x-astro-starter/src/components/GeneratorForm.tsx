@@ -7,7 +7,7 @@ import ProfileStatusAlert from "@/components/ProfileStatusAlert";
 import TextareaWithCounter from "@/components/TextareaWithCounter";
 import GenerateButton from "@/components/GenerateButton";
 import type { ProfileDTO, GeneratePlanResponseDTO, ErrorResponseDTO, GeneratePlanCommand } from "@/types";
-import { USER_INPUT_CONSTRAINTS as INPUT_CONSTRAINTS, TITLE_CONSTRAINTS } from "@/types";
+import { USER_INPUT_CONSTRAINTS as INPUT_CONSTRAINTS, TITLE_CONSTRAINTS, isErrorResponse } from "@/types";
 
 /**
  * Props for GeneratorForm component
@@ -110,7 +110,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
     const trimmedTitle = planTitle.trim();
     if (!validateTitle(trimmedTitle)) {
       setError({
-        error: `Nazwa planu musi mieć od ${TITLE_CONSTRAINTS.MIN_LENGTH} do ${TITLE_CONSTRAINTS.MAX_LENGTH} znaków`,
+        error: `Nazwa aranżacji musi mieć od ${TITLE_CONSTRAINTS.MIN_LENGTH} do ${TITLE_CONSTRAINTS.MAX_LENGTH} znaków`,
         code: "VALIDATION_ERROR",
       });
       return;
@@ -129,7 +129,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
     // Check profile completeness
     if (!isProfileComplete || !profile) {
       setError({
-        error: "Profil użytkownika nie jest kompletny. Uzupełnij wszystkie preferencje ogrodnicze.",
+        error: "Profil użytkownika nie jest kompletny. Uzupełnij specyfikę ogrodu.",
         code: "PROFILE_INCOMPLETE",
       });
       return;
@@ -152,7 +152,35 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
       });
 
       if (!response.ok) {
-        const errorData: ErrorResponseDTO = await response.json();
+        let errorData: ErrorResponseDTO;
+        try {
+          const parsed: unknown = await response.json();
+          if (isErrorResponse(parsed)) {
+            errorData = parsed;
+          } else if (response.status === 429) {
+            errorData = {
+              error: "Limit żądań został przekroczony. Spróbuj ponownie za kilka minut.",
+              code: "RATE_LIMIT_EXCEEDED",
+            };
+          } else {
+            errorData = {
+              error: `Wystąpił błąd (${response.status}). Spróbuj ponownie.`,
+              code: "HTTP_ERROR",
+            };
+          }
+        } catch {
+          if (response.status === 429) {
+            errorData = {
+              error: "Limit żądań został przekroczony. Spróbuj ponownie za kilka minut.",
+              code: "RATE_LIMIT_EXCEEDED",
+            };
+          } else {
+            errorData = {
+              error: `Wystąpił błąd (${response.status}). Spróbuj ponownie.`,
+              code: "HTTP_ERROR",
+            };
+          }
+        }
         setError(errorData);
 
         // Handle 401 - redirect to login
@@ -225,7 +253,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
       }
     } catch {
       setError({
-        error: "Nie udało się zapisać planu. Spróbuj ponownie.",
+        error: "Nie udało się zapisać aranżacji. Spróbuj ponownie.",
         code: "SAVE_ERROR",
       });
     } finally {
@@ -318,7 +346,7 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
             disabled={isSaving}
             className="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           >
-            {isSaving ? "Zapisywanie..." : "Zapisz plan"}
+            {isSaving ? "Zapisywanie..." : "Zapisz aranżację"}
           </button>
         </div>
       )}

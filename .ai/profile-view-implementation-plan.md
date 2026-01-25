@@ -2,7 +2,7 @@
 
 ## 1. Przegląd
 
-Widok "Profil" (`/profile`) to chroniona strona aplikacji GardenPlanner AI, która umożliwia użytkownikom konfigurację preferencji ogrodowych. Widok zawiera formularz z 4 polami select (strefa klimatyczna, nasłonecznienie, typ gleby, wielkość ogrodu), które są wymagane do generowania spersonalizowanych planów nasadzeń. Widok jest zaimplementowany jako strona Astro z React island dla interaktywnego formularza.
+Widok "Profil" (`/profile`) to chroniona strona aplikacji GardenPlanner AI, która umożliwia użytkownikom konfigurację specyfiki ogrodu. Widok zawiera formularz z 4 polami select (strefa klimatyczna, nasłonecznienie, typ gleby, wielkość ogrodu), które są wymagane do generowania spersonalizowanych aranżacji. Widok jest zaimplementowany jako strona Astro z React island dla interaktywnego formularza.
 
 **Główne funkcjonalności:**
 - Link "Powrót do dashboard" na górze strony dla łatwej nawigacji
@@ -33,7 +33,7 @@ ProfilePage.astro (Astro page)
 ├── Layout.astro (wspólny layout)
 ├── BackLink (link "Powrót do dashboard" - czysty HTML/Astro)
 └── ProfileForm.tsx (React island - główny komponent formularza)
-    ├── ProfileFormHeader (nagłówek z tytułem)
+    ├── ProfileFormHeader (nagłówek: [ikona Leaf] Konfiguracja specyfiki ogrodu + opis dostosowany do specyfiki ogrodu)
     ├── ProfileFormContent (zawartość formularza)
     │   ├── FormField (pole formularza - wielokrotne)
     │   │   ├── Label (shadcn/ui)
@@ -103,7 +103,11 @@ ProfilePage.astro (Astro page)
 
 ### ProfileForm.tsx
 
-**Opis komponentu:** Główny React island zarządzający formularzem profilu, walidacją, pobieraniem danych z API oraz zapisem zmian.
+**Opis komponentu:** Główny React island zarządzający formularzem konfiguracji specyfiki ogrodu, walidacją, pobieraniem danych z API oraz zapisem zmian.
+
+**Nagłówek formularza (CardHeader):**
+- **Tytuł (CardTitle):** [ikona Leaf – ta sama co w QuickActions na dashboard] Konfiguracja specyfiki ogrodu
+- **Opis (CardDescription):** Dostosowany do specyfiki ogrodu, np. „Uzupełnij specyfikę ogrodu. Dane są używane do generowania spersonalizowanych aranżacji.”
 
 **Główne elementy:**
 - `useState` dla wartości formularza (`formValues: UpdateProfileCommand`)
@@ -1120,7 +1124,8 @@ if (error?.message.includes('network') || error?.message.includes('timeout')) {
    - Typy: `ProfileDTO`, `UpdateProfileCommand`, `ErrorResponseDTO`, `Session`
    - Typy enum: `ClimateZone`, `SunlightOption`, `SoilType`, `GardenSize`
    - Stałe: `CLIMATE_ZONES`, `SUNLIGHT_OPTIONS`, `SOIL_TYPES`, `GARDEN_SIZES`
-   - Komponenty shadcn/ui: `Form`, `Label`, `Select`, `Button`, `Skeleton`
+   - Komponenty shadcn/ui: `Form`, `Label`, `Select`, `Button`, `Skeleton`, `Card`, `CardHeader`, `CardTitle`, `CardDescription`
+   - Ikona: `Leaf` (lucide-react) – ta sama co w QuickActions na dashboard
    - `useToast()` hook do wyświetlania powiadomień
 3. Zaimplementować stan komponentu:
    - `formValues`, `initialValues`, `errors`, `isDirty`, `isLoading`, `isSaving`, `error`
@@ -1135,7 +1140,7 @@ if (error?.message.includes('network') || error?.message.includes('timeout')) {
 7. Zaimplementować renderowanie:
    - Loading state: `ProfileFormSkeleton`
    - Error state: komunikat błędu z przyciskiem retry
-   - Success state: formularz z polami select
+   - Success state: `Card` z `CardHeader` (ikona Leaf + „Konfiguracja specyfiki ogrodu” w CardTitle, CardDescription z opisem dostosowanym do specyfiki ogrodu), formularz z polami select
 
 ---
 
@@ -1231,7 +1236,7 @@ if (error?.message.includes('network') || error?.message.includes('timeout')) {
 
 1. Dodać ARIA labels dla:
    - Pól select: `aria-label="Wybierz strefę klimatyczną"`
-   - Przycisku "Zapisz": `aria-label="Zapisz profil"`
+   - Przycisku "Zapisz": `aria-label="Zapisz specyfikę ogrodu"`
 2. Dodać `aria-describedby` dla komunikatów błędów
 3. Dodać `aria-invalid` dla pól z błędami
 4. Dodać keyboard navigation:

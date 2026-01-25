@@ -134,7 +134,7 @@ export default function PlansSummary({ session, enabled = false }: PlansSummaryP
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Podsumowanie planów</CardTitle>
+          <CardTitle>Podsumowanie aranżacji</CardTitle>
           <CardDescription>Wystąpił błąd podczas ładowania</CardDescription>
         </CardHeader>
         <CardContent>
@@ -164,21 +164,21 @@ export default function PlansSummary({ session, enabled = false }: PlansSummaryP
               <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{formattedCount}</p>
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Masz {formattedCount.toLowerCase()} zapisanych w systemie.
+              W systemie: {formattedCount}.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-gray-600 dark:text-gray-400">Jeszcze nie masz żadnych planów</p>
+            <p className="text-gray-600 dark:text-gray-400">Jeszcze nie masz żadnych aranżacji</p>
             <p className="text-sm text-gray-500 dark:text-gray-500">
-              Utwórz swój pierwszy plan, korzystając z generatora planów.
+              Wygeneruj swoją pierwszą aranżację, korzystając z generatora aranżacji.
             </p>
           </div>
         )}
       </CardContent>
       <CardFooter>
         <Button onClick={handleViewAllPlans} variant="outline" className="w-full">
-          {hasPlans ? "Zobacz wszystkie plany" : "Utwórz pierwszy plan"}
+          {hasPlans ? "Zobacz wszystkie aranżacje" : "Wygeneruj aranżację"}
         </Button>
       </CardFooter>
     </Card>

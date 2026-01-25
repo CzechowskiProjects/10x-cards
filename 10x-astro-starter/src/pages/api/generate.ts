@@ -9,6 +9,7 @@ import {
   OpenRouterRateLimitError,
   OpenRouterAuthError,
   OpenRouterQuotaError,
+  OpenRouterValidationError,
 } from "@/lib/services/openrouter.service";
 import { getMissingFields } from "@/lib/services/profile.service";
 import { checkRateLimit } from "@/lib/services/rate-limit.service";
@@ -261,7 +262,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
         },
       });
     } catch (formatError) {
-      // If response_format is not supported, try without it
+      // Przy 429 (rate limit) lub 402 (quota) nie ponawiamy — drugie żądanie też by się nie udało.
+      // Od razu przekazujemy błąd do zewnętrznego catch, który zwróci 429 z czytelnym komunikatem.
+      if (formatError instanceof OpenRouterRateLimitError || formatError instanceof OpenRouterQuotaError) {
+        throw formatError;
+      }
+      // To samo dla timeout, auth, server — ponowienie bez response_format nic nie da.
+      if (formatError instanceof OpenRouterError && !(formatError instanceof OpenRouterValidationError)) {
+        throw formatError;
+      }
+      // Tylko przy OpenRouterValidationError (np. 400 – model nie obsługuje json_schema)
+      // ponawiamy bez response_format.
       // eslint-disable-next-line no-console
       console.warn(
         "Response format not supported, trying without it:",

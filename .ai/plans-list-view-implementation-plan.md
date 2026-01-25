@@ -180,13 +180,13 @@ interface PlanCardProps {
 
 ### EmptyState.tsx
 
-**Opis komponentu:** Komponent wyświetlany gdy użytkownik nie ma żadnych zapisanych planów. Zawiera ikonę, komunikat oraz CTA do generatora planów.
+**Opis komponentu:** Komponent wyświetlany gdy użytkownik nie ma żadnych zapisanych aranżacji. Zawiera ikonę, komunikat oraz CTA do generatora aranżacji.
 
 **Główne elementy:**
 - Ikona (opcjonalnie z lucide-react)
-- Nagłówek: "Jeszcze nie masz żadnych planów"
-- Opis: "Wygeneruj swój pierwszy plan ogrodowy"
-- Przycisk CTA: "Utwórz plan" → `/generate`
+- Nagłówek: "Brak zapisanych aranżacji"
+- Opis: "Wygeneruj swoją pierwszą aranżację ogrodową"
+- Przycisk CTA: "Wygeneruj aranżację" → `/generate`
 
 **Obsługiwane zdarzenia:**
 - `onCreateClick()` - przekierowanie do `/generate`
@@ -298,10 +298,10 @@ interface DeleteConfirmModalProps {
 
 ### PlansListHeader.tsx (opcjonalny)
 
-**Opis komponentu:** Nagłówek sekcji z tytułem "Moje plany" i ewentualnie przyciskiem odświeżania.
+**Opis komponentu:** Nagłówek sekcji z tytułem "Moje aranżacje" i ewentualnie przyciskiem odświeżania.
 
 **Główne elementy:**
-- Nagłówek H1: "Moje plany"
+- Nagłówek H1: "Moje aranżacje"
 - Opcjonalnie: przycisk odświeżania (ikona refresh)
 
 **Obsługiwane zdarzenia:**
