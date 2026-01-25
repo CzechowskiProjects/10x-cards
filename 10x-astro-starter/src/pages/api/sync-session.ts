@@ -15,7 +15,7 @@ import { getSupabaseAuthCookieKey, toBase64 } from "../../lib/utils/supabase-coo
  *   "refresh_token": "..."
  * }
  */
-export const POST: APIRoute = async ({ request, cookies }) => {
+export const POST: APIRoute = async ({ request }) => {
   try {
     const body = (await request.json()) as { access_token?: string; refresh_token?: string };
     const { access_token, refresh_token } = body;
@@ -27,16 +27,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
-    // Create Supabase client with cookies
-    const supabase = getSupabaseClient(cookies);
+    // Klient bez storage – tylko walidacja tokenów, unikamy setItem (mógł rzucać przy dużym payload na CF)
+    const supabase = getSupabaseClient();
 
-    // Set the session using the tokens from client
     const { data, error } = await supabase.auth.setSession({
       access_token,
       refresh_token,
     });
 
     if (error || !data.session) {
+      console.error("[sync-session] setSession error:", error?.message ?? "no session");
       return new Response(JSON.stringify({ error: "Failed to sync session" }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
@@ -45,21 +45,25 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     const supabaseUrl = import.meta.env.SUPABASE_URL;
     const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
+    const u = data.session.user;
 
+    // Minimalny user – pełny obiekt często >4KB w ciasteczku, przeglądarka odrzuca
     const sessionJson = JSON.stringify({
       access_token: data.session.access_token,
       refresh_token: data.session.refresh_token,
       expires_at: data.session.expires_at,
       expires_in: data.session.expires_in,
       token_type: data.session.token_type,
-      user: data.session.user,
+      user: u ? { id: u.id, email: u.email ?? null } : null,
     });
 
     const cookieValue = toBase64(sessionJson);
+    if (cookieValue.length > 4000) {
+      console.error("[sync-session] cookie too large:", cookieValue.length);
+    }
     const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
     const maxAge = 60 * 60 * 24 * 7; // 7 days
 
-    // Ręczny Set-Cookie – cookies.set() + cookies.headers() na Cloudflare bywa puste w APIRoute
     const setCookie =
       `${cookieKey}=${cookieValue}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` + (isDev ? "" : "; Secure");
 
@@ -70,7 +74,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         "Set-Cookie": setCookie,
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("[sync-session] error:", err instanceof Error ? err.message : String(err));
     return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
