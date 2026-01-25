@@ -91,6 +91,30 @@ Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Binding ustaw w **
 
 3. Zrób redeploy (push na `main` albo „Retry” w GitHub Actions).
 
+### 500 Internal Server Error po deployu
+
+Jeśli strona się buduje i wgrywa, ale pod adresem widzisz **500 Internal Server Error**, sprawdź:
+
+1. **Binding KV `SESSION`**  
+   - Workers & Pages → KV → Create a namespace (np. `garder-ai-SESSION`)  
+   - Projekt Pages **garder-ai** → Settings → Functions → **KV namespace bindings** → Add:  
+     - Variable name: `SESSION`, KV namespace: `garder-ai-SESSION`
+
+2. **Zmienne środowiskowe w projekcie Pages**  
+   Projekt **garder-ai** → Settings → Environment variables (Production / Preview). Ustaw m.in.:  
+   - `SUPABASE_URL`  
+   - `SUPABASE_KEY`  
+   - `PUBLIC_SUPABASE_URL`  
+   - `PUBLIC_SUPABASE_ANON_KEY`  
+   - `OPENROUTER_API_KEY`  
+
+   Bez `SUPABASE_URL` i `SUPABASE_KEY` middleware rzuca błąd przy każdym żądaniu → 500.
+
+3. **Logi w Cloudflare**  
+   Projekt Pages → **Functions** (lub **Real-time logs**) – tam widać faktyczny błąd (np. `Invalid binding 'SESSION'` albo `Missing Supabase environment variables`).
+
+Po zmianach: **Redeploy** (Deployments → … → Retry deployment lub nowy push na `main`).
+
 ## Available Scripts
 
 - `npm run dev` - Start development server

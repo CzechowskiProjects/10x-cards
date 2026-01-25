@@ -70,9 +70,9 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
     context.locals.supabase = supabase;
     context.locals.session = session;
   } catch {
-    // Continue without Supabase if env vars are missing
-    // You may want to throw here or handle this case differently
-    context.locals.supabase = getSupabaseClient();
+    // Continue without Supabase (e.g. missing SUPABASE_URL/SUPABASE_KEY).
+    // Do not call getSupabaseClient() here—it throws when env is missing.
+    context.locals.supabase = null;
     context.locals.session = null;
   }
   return next();

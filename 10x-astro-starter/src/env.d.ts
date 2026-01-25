@@ -8,7 +8,7 @@ import type { Session } from "@supabase/supabase-js";
 declare global {
   namespace App {
     interface Locals {
-      supabase: SupabaseClient<Database>;
+      supabase: SupabaseClient<Database> | null;
       session: Session | null;
     }
   }
