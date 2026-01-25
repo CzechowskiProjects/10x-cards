@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Sparkles, List, User } from "lucide-react";
 import { toast } from "sonner";
@@ -55,7 +55,7 @@ export default function QuickActions({ session }: QuickActionsProps) {
   /**
    * Loads user profile to check completeness
    */
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     if (!supabase || !session) {
       setIsLoadingProfile(false);
       return;
@@ -75,20 +75,17 @@ export default function QuickActions({ session }: QuickActionsProps) {
       if (!error && data) {
         setProfile(data);
       }
-    } catch (err) {
+    } catch {
       // Silently fail - we'll just disable generator if profile can't be loaded
-      if (import.meta.env.DEV) {
-        console.warn("Failed to load profile for QuickActions:", err);
-      }
     } finally {
       setIsLoadingProfile(false);
     }
-  };
+  }, [session, supabase]);
 
   // Load profile on mount
   useEffect(() => {
     loadProfile();
-  }, [session, supabase]);
+  }, [loadProfile]);
 
   const isProfileCompleteValue = profile ? isProfileComplete(profile) : false;
 

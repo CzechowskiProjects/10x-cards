@@ -54,11 +54,8 @@ export default function LogoutButton() {
             localStorage.removeItem(key);
           }
         });
-      } catch (storageError) {
+      } catch {
         // Ignore localStorage errors
-        if (import.meta.env.DEV) {
-          console.warn("Failed to clear localStorage:", storageError);
-        }
       }
 
       // Call server-side logout endpoint to clear cookies
@@ -67,11 +64,6 @@ export default function LogoutButton() {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Błąd wylogowania. Spróbuj ponownie.";
       toast.error(errorMessage);
-
-      if (import.meta.env.DEV) {
-        console.error("Logout error:", err);
-      }
-
       setIsLoading(false);
     }
   };

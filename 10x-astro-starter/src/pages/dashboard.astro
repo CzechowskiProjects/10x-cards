@@ -41,15 +41,12 @@ if (supabase) {
       const returnUrl = `/dashboard${Astro.url.search}`;
       return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
     }
-  } catch (err) {
+  } catch {
     // Error validating session - redirect to login
     const returnUrl = `/dashboard${Astro.url.search}`;
     return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
   }
 }
-
-// Extract user ID from session for passing to components
-const userId = session.user.id;
 ---
 
 <Layout title="Dashboard - GardenPlanner AI">

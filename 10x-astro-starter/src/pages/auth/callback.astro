@@ -45,9 +45,6 @@ try {
 
   // Obsługa błędu wymiany kodu
   if (exchangeError || !data.session) {
-    if (import.meta.env.DEV) {
-      console.error("Failed to exchange code for session:", exchangeError);
-    }
     return Astro.redirect("/login?error=invalid_code", 302);
   }
 
@@ -101,10 +98,8 @@ try {
     // Create a new client instance to trigger storage.setItem
     const tempClient = getSupabaseClient(Astro.cookies);
     await tempClient.auth.setSession(session);
-  } catch (e) {
-    if (import.meta.env.DEV) {
-      console.warn("Failed to trigger storage via setSession:", e);
-    }
+  } catch {
+    // Ignore - session may still be in cookies
   }
 
   // Verify that session was saved to cookies by checking if we can retrieve it
@@ -119,9 +114,6 @@ try {
 
   // Obsługa błędu pobrania profilu
   if (profileError || !profile) {
-    if (import.meta.env.DEV) {
-      console.error("Failed to fetch profile:", profileError);
-    }
     // Jeśli profil nie istnieje (np. trigger nie zadziałał), przekieruj do profilu
     return Astro.redirect("/profile?returnUrl=/dashboard", 302);
   }
@@ -153,11 +145,8 @@ try {
 
   // Przekierowanie do dashboard (lub returnUrl jeśli prawidłowy)
   return Astro.redirect(redirectUrl, 302);
-} catch (err) {
+} catch {
   // Obsługa nieoczekiwanych błędów
-  if (import.meta.env.DEV) {
-    console.error("Unexpected error in auth callback:", err);
-  }
   return Astro.redirect("/login?error=unexpected_error", 302);
 }
 ---

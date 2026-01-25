@@ -37,9 +37,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
 
     if (error || !data.session) {
-      if (import.meta.env.DEV) {
-        console.error("Failed to sync session:", error);
-      }
       return new Response(JSON.stringify({ error: "Failed to sync session" }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
@@ -73,10 +70,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
-  } catch (error) {
-    if (import.meta.env.DEV) {
-      console.error("Sync session error:", error);
-    }
+  } catch {
     return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

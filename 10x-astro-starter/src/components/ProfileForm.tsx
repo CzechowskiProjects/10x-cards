@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ProfileDTO, UpdateProfileCommand, ErrorResponseDTO } from "@/types";
+import type { UpdateProfileCommand, ErrorResponseDTO } from "@/types";
 import {
   CLIMATE_ZONES,
   SUNLIGHT_OPTIONS,
@@ -149,7 +149,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
   /**
    * Loads user profile from Supabase
    */
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     if (!supabase || !session) {
       setError({
         error: "Brak sesji użytkownika",
@@ -230,7 +230,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [session, supabase]);
 
   /**
    * Handles field change with validation
@@ -244,10 +244,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     if (error) {
       setErrors((prev) => ({ ...prev, [field]: error }));
     } else {
-      setErrors((prev) => {
-        const { [field]: _, ...rest } = prev;
-        return rest;
-      });
+      setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== field)));
     }
   };
 
@@ -285,6 +282,11 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
       return;
     }
 
+    if (!supabase) {
+      toast.error("Błąd konfiguracji. Skontaktuj się z administratorem.");
+      return;
+    }
+
     setIsSaving(true);
     setError(null);
 
@@ -294,12 +296,12 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     try {
       const {
         data: { user },
-      } = await supabase!.auth.getUser();
+      } = await supabase.auth.getUser();
       if (!user) {
         throw new Error("User not authenticated");
       }
 
-      const { data, error: updateError } = await supabase!
+      const { data, error: updateError } = await supabase
         .from("profiles")
         .update({
           climate_zone: formValues.climate_zone,
@@ -333,9 +335,9 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
           if (fieldName) {
             setErrors((prev) => ({
               ...prev,
-              [fieldName!]: "Nieprawidłowa wartość",
+              [fieldName]: "Nieprawidłowa wartość",
             }));
-            toast.error(`Nieprawidłowa wartość w polu ${getFieldLabel(fieldName!)}`);
+            toast.error(`Nieprawidłowa wartość w polu ${getFieldLabel(fieldName)}`);
           } else {
             toast.error("Nieprawidłowa wartość w jednym z pól");
           }
@@ -438,12 +440,10 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
    * Handles keyboard shortcuts
    */
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    // ESC to reset form if dirty
     if (e.key === "Escape" && isDirty) {
       e.preventDefault();
       handleReset();
     }
-    // Ctrl/Cmd + Enter to submit
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
       handleSubmit(e as unknown as React.FormEvent);
@@ -453,7 +453,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
   // Load profile on mount
   useEffect(() => {
     loadProfile();
-  }, []);
+  }, [loadProfile]);
 
   // Handle beforeunload if form is dirty
   useEffect(() => {
@@ -515,6 +515,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- ESC/Ctrl+Enter shortcuts for form */}
         <form
           onSubmit={handleSubmit}
           onKeyDown={handleKeyDown}

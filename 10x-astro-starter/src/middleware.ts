@@ -1,5 +1,4 @@
 import type { MiddlewareHandler } from "astro";
-import type { Session } from "@supabase/supabase-js";
 
 import { getSupabaseClient } from "./db/supabase.client.ts";
 import { getSupabaseAuthCookieKey } from "./lib/utils/supabase-cookies.ts";
@@ -53,7 +52,7 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
             } else {
               session = fetchedSession;
             }
-          } catch (userError) {
+          } catch {
             // Error validating user - clear session
             const supabaseUrl = import.meta.env.SUPABASE_URL;
             const cookieKey = getSupabaseAuthCookieKey(supabaseUrl);
@@ -64,14 +63,13 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
           session = null;
         }
       }
-    } catch (sessionError) {
+    } catch {
       session = null;
     }
 
     context.locals.supabase = supabase;
     context.locals.session = session;
-  } catch (error) {
-    console.error("Failed to initialize Supabase client:", error);
+  } catch {
     // Continue without Supabase if env vars are missing
     // You may want to throw here or handle this case differently
     context.locals.supabase = getSupabaseClient();

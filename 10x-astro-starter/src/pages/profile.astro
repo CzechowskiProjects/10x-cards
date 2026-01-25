@@ -36,7 +36,7 @@ if (supabase) {
       const returnUrl = `/profile${Astro.url.search}`;
       return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
     }
-  } catch (err) {
+  } catch {
     // Error validating session - redirect to login
     const returnUrl = `/profile${Astro.url.search}`;
     return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);

@@ -287,18 +287,67 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Try to extract JSON from response (in case AI adds extra text or markdown code blocks)
     let planData: { title?: string; tytuł?: string; plan?: string | Record<string, unknown> };
 
+    // Helper: escape unescaped literal newlines inside JSON string values (LLMs often emit these)
+    const escapeNewlinesInJsonStrings = (raw: string): string => {
+      let out = "";
+      let i = 0;
+      let inString = false;
+      let escapeNext = false;
+      while (i < raw.length) {
+        const c = raw[i];
+        if (escapeNext) {
+          out += c;
+          escapeNext = false;
+          i++;
+          continue;
+        }
+        if (!inString) {
+          if (c === '"') inString = true;
+          out += c;
+          i++;
+          continue;
+        }
+        if (c === "\\") {
+          escapeNext = true;
+          out += c;
+          i++;
+          continue;
+        }
+        if (c === '"') {
+          inString = false;
+          out += c;
+          i++;
+          continue;
+        }
+        if (c === "\n") {
+          out += "\\n";
+          i++;
+          continue;
+        }
+        if (c === "\r") {
+          out += "\\r";
+          i++;
+          continue;
+        }
+        out += c;
+        i++;
+      }
+      return out;
+    };
+
     // Helper function to extract JSON from text
     const extractJSON = (
       text: string
     ): { title?: string; tytuł?: string; plan?: string | Record<string, unknown> } | null => {
-      // Remove markdown code blocks (```json ... ``` or ``` ... ```)
+      // Remove markdown code blocks only at the very start/end (avoid touching content inside strings)
       let cleanedText = text
-        .replace(/^```(?:json)?\s*\n?/gm, "")
-        .replace(/\n?```\s*$/gm, "")
+        .replace(/^\s*```(?:json)?\s*\n?/i, "")
+        .replace(/\n?```\s*$/, "")
         .trim();
-
-      // Also remove any leading/trailing whitespace and newlines
       cleanedText = cleanedText.replace(/^\s+|\s+$/g, "");
+
+      // LLMs sometimes put literal newlines inside JSON strings; escape them so JSON.parse works
+      cleanedText = escapeNewlinesInJsonStrings(cleanedText);
 
       // First, try direct JSON parse
       try {

@@ -29,11 +29,6 @@ export function useSupabaseClient(): ReturnType<typeof createClient<Database>> |
     const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 
     if (!supabaseUrl || !supabaseAnonKey) {
-      if (import.meta.env.DEV) {
-        console.error(
-          "Missing Supabase environment variables. Please set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY in your .env file."
-        );
-      }
       return null;
     }
 

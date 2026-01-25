@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { CheckCircle2, AlertCircle, Mail, User, Lock, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -67,7 +67,6 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
   // Form values for editing
   const [newDisplayName, setNewDisplayName] = useState("");
   const [newEmail, setNewEmail] = useState("");
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -81,7 +80,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
   /**
    * Loads user profile from Supabase
    */
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     if (!supabase || !session) {
       setError({
         error: "Brak sesji użytkownika",
@@ -150,7 +149,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [session, supabase]);
 
   /**
    * Handles redirect to profile page
@@ -178,7 +177,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       setIsEditNameOpen(false);
       setNewDisplayName("");
       toast.success("Nazwa użytkownika została zaktualizowana");
-    } catch (err) {
+    } catch {
       toast.error("Nie udało się zaktualizować nazwy użytkownika");
     } finally {
       setIsSavingName(false);
@@ -215,7 +214,6 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       toast.success("Link do potwierdzenia zmiany e-maila został wysłany na nowy adres");
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Nie udało się zaktualizować e-maila";
-      console.error("Email update error:", err);
       if (errorMessage.includes("already registered") || errorMessage.includes("already been registered")) {
         toast.error("Ten adres e-mail jest już zajęty");
       } else if (errorMessage.includes("rate limit")) {
@@ -254,11 +252,10 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       if (updateError) throw updateError;
 
       setIsEditPasswordOpen(false);
-      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       toast.success("Hasło zostało zmienione");
-    } catch (err) {
+    } catch {
       toast.error("Nie udało się zmienić hasła");
     } finally {
       setIsSavingPassword(false);
@@ -273,7 +270,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       return;
     }
     loadProfile();
-  }, [session, supabase]);
+  }, [session, loadProfile]);
 
   // Initialize form values when opening dialogs
   useEffect(() => {

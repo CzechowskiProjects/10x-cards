@@ -37,7 +37,7 @@ if (supabase) {
       const returnUrl = `/generate${Astro.url.search}`;
       return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
     }
-  } catch (err) {
+  } catch {
     // Error validating session - redirect to login
     const returnUrl = `/generate${Astro.url.search}`;
     return Astro.redirect(`/login?returnUrl=${encodeURIComponent(returnUrl)}`, 302);
@@ -54,11 +54,8 @@ if (supabase && session?.user?.id) {
     if (!error && data) {
       initialProfile = data;
     }
-  } catch (err) {
+  } catch {
     // Silently fail - client-side will handle it
-    if (import.meta.env.DEV) {
-      console.warn("Failed to fetch profile server-side:", err);
-    }
   }
 }
 ---

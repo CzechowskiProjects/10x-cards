@@ -179,10 +179,6 @@ export default function ForgotPasswordForm({
       }
 
       setError(errorMessage);
-
-      if (import.meta.env.DEV) {
-        console.error("Password reset request error:", err);
-      }
     } finally {
       setIsLoading(false);
     }

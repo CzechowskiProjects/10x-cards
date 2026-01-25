@@ -52,9 +52,6 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
         });
 
         if (sessionError) {
-          if (import.meta.env.DEV) {
-            console.error("Failed to set session:", sessionError);
-          }
           return redirect("/forgot-password?error=session_failed", 302);
         }
 
@@ -82,10 +79,6 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
       });
 
       if (verifyError) {
-        if (import.meta.env.DEV) {
-          console.error("Token verification error:", verifyError);
-        }
-
         // Map Supabase errors to user-friendly messages
         let errorMessage = "invalid_token";
         if (verifyError.message?.includes("expired") || verifyError.message?.includes("otp_expired")) {
@@ -107,10 +100,7 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
 
     // No token found in query params or hash fragment
     return redirect("/forgot-password?error=missing_token", 302);
-  } catch (error) {
-    if (import.meta.env.DEV) {
-      console.error("Verify reset error:", error);
-    }
+  } catch {
     return redirect("/forgot-password?error=verification_failed", 302);
   }
 };
