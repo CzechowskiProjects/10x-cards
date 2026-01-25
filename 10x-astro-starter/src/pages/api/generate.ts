@@ -22,8 +22,9 @@ export const prerender = false;
 /**
  * POST /api/generate
  *
- * Generates a personalized garden plan using OpenRouter API (google/gemini-2.0-flash-exp:free)
- * based on user profile and input.
+ * Generates a personalized garden plan using OpenRouter API.
+ * Model: OPENROUTER_MODEL env or google/gemini-2.0-flash-exp:free.
+ * Przy wykupionych kredytach ustaw OPENROUTER_MODEL=google/gemini-2.0-flash-exp (bez :free).
  *
  * Request Body:
  * {
@@ -203,6 +204,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       error: `Dzienny limit generowania planów został przekroczony (maksymalnie 10 planów dziennie). Spróbuj ponownie za ${hoursUntilReset} ${hoursUntilReset === 1 ? "godzinę" : "godzin"}.`,
       code: "RATE_LIMIT_EXCEEDED",
       details: {
+        source: "app",
         retry_after: rateLimit.retryAfter,
         limit: 10,
         period: "day",
@@ -218,6 +220,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   // Step 7: Generate plan using OpenRouter API
+  const openRouterModel = import.meta.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-exp:free";
+
   try {
     const openRouterService = new OpenRouterService();
 
@@ -232,8 +236,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           { role: "system", content: systemMessage },
           { role: "user", content: userMessage },
         ],
-        // Using Gemini 2.0 Flash for better JSON support
-        model: "google/gemini-2.0-flash-exp:free",
+        model: openRouterModel,
         responseFormat: {
           type: "json_schema",
           json_schema: {
@@ -284,8 +287,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           { role: "system", content: systemMessage },
           { role: "user", content: userMessage },
         ],
-        // Using Gemini 2.0 Flash for better JSON support
-        model: "google/gemini-2.0-flash-exp:free",
+        model: openRouterModel,
         modelParams: {
           temperature: 0.7,
           max_tokens: 3000, // Increased for detailed plans with all sections
@@ -588,13 +590,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     if (error instanceof OpenRouterRateLimitError) {
+      // eslint-disable-next-line no-console
+      console.error("OpenRouter 429 (rate limit):", {
+        userId,
+        model: openRouterModel,
+        message: error.message,
+        retryAfter: error.retryAfter,
+        timestamp: new Date().toISOString(),
+      });
       const retryAfterMinutes = error.retryAfter ? Math.ceil((error.retryAfter || 0) / 60) : 5;
       const errorResponse: ErrorResponseDTO = {
-        error: `Limit żądań do usługi AI został przekroczony. Spróbuj ponownie za ${retryAfterMinutes} ${retryAfterMinutes === 1 ? "minutę" : "minut"}.`,
+        error: `Limit żądań do usługi AI (OpenRouter) został przekroczony. Spróbuj ponownie za ${retryAfterMinutes} ${retryAfterMinutes === 1 ? "minutę" : "minut"}.`,
         code: "RATE_LIMIT_EXCEEDED",
         details: {
-          retry_after: error.retryAfter,
           source: "openrouter",
+          retry_after: error.retryAfter,
+          model: openRouterModel,
+          hint: "Przy wykupionych kredytach ustaw OPENROUTER_MODEL=google/gemini-2.0-flash-exp (bez :free).",
         },
       };
       return new Response(JSON.stringify(errorResponse), {

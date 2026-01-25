@@ -273,6 +273,9 @@ export default function GeneratorForm({ session, initialProfile }: GeneratorForm
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
           <p className="text-sm text-red-800 dark:text-red-200">{error.error}</p>
+          {typeof error.details?.hint === "string" && (
+            <p className="text-sm text-red-700/90 dark:text-red-300/90 mt-2">{error.details.hint}</p>
+          )}
         </div>
       )}
 

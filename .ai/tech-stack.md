@@ -11,7 +11,7 @@
 | Baza danych | PostgreSQL (via Supabase) | 15.x |
 | Auth | Supabase Auth (Google OAuth) | - |
 | AI | Gemini 2.5 Flash (Google AI) | gemini-2.5-flash |
-| Hosting | Vercel | - |
+| Hosting | Cloudflare Pages | - |
 | CI/CD | GitHub Actions | - |
 | Testy | Playwright + Vitest | latest |
 
@@ -389,7 +389,27 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run build
-      # Deploy do Vercel (automatyczny przez integrację)
+      # Deploy do Cloudflare Pages (Wrangler / GitHub integracja)
+```
+
+---
+
+## Hosting
+
+### Cloudflare Pages
+**Dlaczego:** Hosting na Cloudflare Pages z `@astrojs/cloudflare`. SSR, API routes i middleware działają przez Pages Functions (Cloudflare Workers).
+
+**Zalety:**
+- Darmowy tier: 100k requestów/dzień na Functions; assety statyczne bez limitu
+- Use commercial na free
+- Edge, niskie opóźnienia
+- Oficjalny adapter Astro: `@astrojs/cloudflare`
+
+**Uwaga:** Zastępuje `@astrojs/node` — runtime to Workers (V8), nie Node. Trzeba upewnić się, że API routes i middleware nie używają `node:*` ani innych API specyficznych dla Node.
+
+**Instalacja:**
+```bash
+npx astro add cloudflare
 ```
 
 ---
@@ -489,7 +509,7 @@ garden-planner-ai/
 | Framework | Astro | Next.js | Prostszy, mniej boilerplate |
 | Backend | Supabase | Firebase | Open source, PostgreSQL |
 | AI | Gemini 2.5 Flash | Claude API | 1000 req/dzień free |
-| Hosting | Vercel | Netlify | Lepszy DX z Astro SSR |
+| Hosting | Cloudflare Pages | Vercel, Netlify | Darmowy tier z użyciem komercyjnym, edge, 100k req/dzień (Pages Functions) |
 | Testy E2E | Playwright | Cypress | Szybszy, mniej flaky |
 
 ---

@@ -36,6 +36,9 @@ Create a `.env` file in the root directory (copy from `.env.example` if it exist
 ```bash
 # OpenRouter API Key (required for AI features)
 OPENROUTER_API_KEY=your-openrouter-api-key-here
+# OpenRouter model (optional). Domyślnie: google/gemini-2.0-flash-exp:free.
+# Przy wykupionych kredytach ustaw: OPENROUTER_MODEL=google/gemini-2.0-flash-exp (unikasz limitów darmowego tieru).
+# OPENROUTER_MODEL=google/gemini-2.0-flash-exp
 
 # Supabase Configuration
 PUBLIC_SUPABASE_URL=your-supabase-url
@@ -50,6 +53,8 @@ SUPABASE_KEY=your-supabase-service-key
 3. Create a new API key
 4. Copy the key and add it to your `.env` file
 
+**Przy wykupionych kredytach OpenRouter:** Ustaw `OPENROUTER_MODEL=google/gemini-2.0-flash-exp` w `.env`. Model z `:free` ma ostre limity (częste 429); wersja bez `:free` korzysta z twoich kredytów.
+
 4. Run the development server:
 
 ```bash
@@ -61,6 +66,15 @@ npm run dev
 ```bash
 npm run build
 ```
+
+### Deploy na Cloudflare Pages (CI/CD)
+
+Workflow `master.yml` wdraża na Cloudflare Pages przy pushu na `main`. W repozytorium GitHub ustaw:
+
+- **Secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+- **Zmienna:** `CLOUDFLARE_PAGES_PROJECT_NAME` (nazwa projektu w Cloudflare Pages)
+
+W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE_URL`, `SUPABASE_KEY`, `OPENROUTER_API_KEY`).
 
 ## Available Scripts
 
