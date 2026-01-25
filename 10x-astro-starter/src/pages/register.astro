@@ -23,15 +23,17 @@ const returnUrlParam = Astro.url.searchParams.get("returnUrl");
 let validatedReturnUrl: string | undefined;
 
 if (returnUrlParam) {
-  try {
-    // Validate that returnUrl is a valid URL and is relative or same origin
-    const url = new URL(returnUrlParam, Astro.url.origin);
-    // Only allow same-origin redirects for security
-    if (url.origin === Astro.url.origin) {
-      validatedReturnUrl = url.pathname + url.search + url.hash;
+  if (returnUrlParam.startsWith("/") && !returnUrlParam.includes("//")) {
+    validatedReturnUrl = returnUrlParam;
+  } else {
+    try {
+      const url = new URL(returnUrlParam, Astro.url.origin);
+      if (url.origin === Astro.url.origin) {
+        validatedReturnUrl = url.pathname + url.search + url.hash;
+      }
+    } catch {
+      // Nieprawidłowy URL – nie przekazuj do RegisterForm
     }
-  } catch {
-    // Invalid URL - ignore and don't pass to RegisterForm
   }
 }
 ---

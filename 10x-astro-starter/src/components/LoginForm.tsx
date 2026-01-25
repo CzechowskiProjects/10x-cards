@@ -189,6 +189,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
             access_token: sessionData.session.access_token,
             refresh_token: sessionData.session.refresh_token,
           }),
+          credentials: "include",
         });
 
         if (!syncResponse.ok) {
@@ -198,8 +199,10 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
         // Continue anyway - user might still be able to access dashboard
       }
 
-      // Successful login - use window.location.href to trigger full page reload
-      // This ensures middleware can read the session from cookies on the next request
+      // Krótkie opóźnienie, żeby przeglądarka zdążyła zapisać Set-Cookie przed nawigacją
+      await new Promise((r) => setTimeout(r, 50));
+
+      // Successful login - full page reload, żeby middleware odczytał sesję z ciasteczek
       const redirectUrl = returnUrl || "/dashboard";
       window.location.href = redirectUrl;
     } catch (err) {
