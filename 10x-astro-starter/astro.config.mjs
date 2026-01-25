@@ -11,6 +11,9 @@ export default defineConfig({
   output: "server",
   integrations: [react(), sitemap()],
   server: { port: 4321 },
+  // Nie używamy Astro.session – sesje w Supabase (user_sessions). driver "memory" wyłącza
+  // domyślny cloudflare-kv-binding (SESSION), żeby nie wymagać KV w CF.
+  session: { driver: "memory" },
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {

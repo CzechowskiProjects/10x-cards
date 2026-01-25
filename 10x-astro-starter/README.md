@@ -85,25 +85,9 @@ W workflow nazwa projektu Pages to `garder-ai` (w `.github/workflows/master.yml`
 
 W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE_URL`, `SUPABASE_KEY`, `OPENROUTER_API_KEY`).
 
-#### KV namespace SESSION (wymagane – bez tego 500)
+**Uwaga:** Sesje są w Supabase (`user_sessions`), nie w Astro/CF. W `astro.config.mjs` ustawione jest `session: { driver: "memory" }`, żeby **nie** wymagać binda SESSION do KV. Binding KV **SESSION nie jest potrzebny**.
 
-Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Bez tego na `https://garder-ai.pages.dev/` dostaniesz **500** i puste body.
-
-**Krok 1 – utwórz KV namespace**
-
-- [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages** (lewym menu) → **KV** → **Create a namespace**
-- Nazwa: np. `garder-ai-SESSION` → **Add** → skopiuj **Namespace ID** (długi ciąg znaków).
-
-**Krok 2 – podłącz SESSION do projektu Pages**
-
-- **Workers & Pages** → lista projektów → **garder-ai** → **Settings**
-- W lewej kolumnie: **Bindings** (albo **Functions** → **KV namespace bindings**, zależnie od UI)
-- **Add** → **KV namespace**:
-  - **Variable name:** `SESSION` (dokładnie tak, wielkie litery)
-  - **KV namespace:** wybierz `garder-ai-SESSION` (ten z kroku 1)
-- **Save** / **Add binding**
-
-**Krok 3 – zmienne środowiskowe**
+**Krok 2 – zmienne środowiskowe**
 
 - Ten sam projekt **garder-ai** → **Settings** → **Variables and Secrets** (lub **Environment variables**)
 - Dla **Production** (i ewentualnie **Preview**) ustaw:
@@ -121,7 +105,7 @@ Adapter `@astrojs/cloudflare` wymaga binda **SESSION** do KV. Bez tego na `https
 
 Jeśli w CF jest rozdzielenie **Build** / **Runtime**: `PUBLIC_SUPABASE_URL` i `PUBLIC_SUPABASE_ANON_KEY` włącz dla **Build** (albo dla obu). Bez tego klient nie dostanie ich w JS i formularz logowania pokaże „Błąd konfiguracji”.
 
-**Krok 4 – redeploy**
+**Krok 3 – redeploy**
 
 - **Deployments** → trzy kropki przy ostatnim deployu → **Retry deployment**  
   albo nowy push na `main`.
@@ -135,7 +119,6 @@ Odpowiedź 500 zwraca puste body. Żeby zobaczyć przyczynę:
 1. **Workers & Pages** → **garder-ai** → **Logs** (albo **Real-time logs**, **Functions**)
 2. Otwórz `https://garder-ai.pages.dev/` w nowej karcie i odśwież
 3. W logach szukaj np.:
-   - `Invalid binding 'SESSION'` → brak lub zła nazwa binda KV (Krok 2 wyżej)
    - `Missing Supabase environment variables` → brak `SUPABASE_URL` / `SUPABASE_KEY`
    - `Missing SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_JWT_SECRET` → brak zmiennych do sesji w DB (Krok 3). Bez `SUPABASE_SERVICE_ROLE_KEY` middleware rzuca przy ciasteczku sesji; bez `SUPABASE_JWT_SECRET` 500 przy logowaniu i OAuth callback.
    - `relation "user_sessions" does not exist` → zastosuj migrację: `supabase db push` albo SQL z `supabase/migrations/20260125000000_create_user_sessions_table.sql` w Supabase → SQL Editor.
