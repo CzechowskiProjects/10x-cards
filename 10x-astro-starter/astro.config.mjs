@@ -16,6 +16,17 @@ export default defineConfig({
     optimizeDeps: {
       include: ["@radix-ui/react-alert-dialog"],
     },
+    resolve: {
+      // Use react-dom/server.edge in production to avoid MessageChannel (not in CF Workers).
+      // See: https://github.com/withastro/astro/issues/12824
+      alias:
+        import.meta.env.PROD
+          ? {
+              "react-dom/server": "react-dom/server.edge",
+              "react-dom/server.browser": "react-dom/server.edge",
+            }
+          : {},
+    },
   },
   adapter: cloudflare(),
 });
