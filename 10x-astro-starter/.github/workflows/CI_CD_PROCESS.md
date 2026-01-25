@@ -103,6 +103,7 @@ on:
 ```
 
 **Co się dzieje:**
+
 - GitHub wykrywa nowy PR
 - Automatycznie uruchamia workflow `pull-request.yml`
 - Status checki pojawiają się w PR
@@ -114,12 +115,14 @@ on:
 **Czas wykonania:** ~30 sekund
 
 **Kroki:**
+
 1. ✅ **Checkout code** - pobranie kodu z PR
 2. ✅ **Setup Node.js** - instalacja Node.js 22 z cache npm
 3. ✅ **Install dependencies** - `npm ci` (czysta instalacja)
 4. ⏳ **Run linter** - `npm run lint` (ESLint)
 
 **Przykładowy output:**
+
 ```
 Run npm run lint
 > eslint .
@@ -128,11 +131,13 @@ Run npm run lint
 ```
 
 **Jeśli fail:**
+
 - Workflow kończy się błędem
 - `unit-test` i `e2e-test` **nie uruchomią się**
 - PR pokazuje ❌ przy checku "Lint Code"
 
 **Jeśli pass:**
+
 - ✅ Status: Success
 - Przejście do następnych jobów
 
@@ -147,6 +152,7 @@ Run npm run lint
 **Czas wykonania:** ~2 minuty
 
 **Kroki:**
+
 1. ✅ Checkout code
 2. ✅ Setup Node.js 22
 3. ✅ Install dependencies
@@ -154,6 +160,7 @@ Run npm run lint
 5. ⏳ **Upload coverage reports** - zapisanie do artifacts
 
 **Przykładowy output:**
+
 ```
 Run npm run test:coverage
 > vitest run --coverage
@@ -174,6 +181,7 @@ Coverage:
 ```
 
 **Artifacts:**
+
 - `coverage/` - HTML raport coverage
 - `coverage.json` - JSON z metrykami
 
@@ -186,6 +194,7 @@ Coverage:
 **Środowisko:** `integration` (z sekretami)
 
 **Zmienne środowiskowe:**
+
 ```yaml
 env:
   SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -194,6 +203,7 @@ env:
 ```
 
 **Kroki:**
+
 1. ✅ Checkout code
 2. ✅ Setup Node.js 22
 3. ✅ Install dependencies
@@ -204,6 +214,7 @@ env:
 8. ⏳ **Upload test results** - szczegóły testów
 
 **Przykładowy output:**
+
 ```
 Run npx playwright install --with-deps chromium
 Downloading chromium 120.0.6099.109 - 180.5 Mb [====================] 100%
@@ -227,6 +238,7 @@ Running 12 tests using 1 worker
 ```
 
 **Artifacts:**
+
 - `playwright-report/` - interaktywny HTML raport
 - `test-results/` - szczegóły wykonania testów
 
@@ -248,28 +260,32 @@ if: |
 **Czas wykonania:** ~5 sekund
 
 **Kroki:**
+
 1. ✅ Checkout code
 2. ⏳ **Create or update PR comment** - używa GitHub API
 
 **Działanie:**
+
 - Sprawdza czy istnieje już komentarz od bota
 - Jeśli tak → aktualizuje go
 - Jeśli nie → tworzy nowy
 
 **Przykładowy komentarz w PR:**
+
 ```markdown
 ## 🔍 Pull Request Checks Status
 
-| Check | Status |
-|-------|--------|
-| **Lint** | ✅ |
-| **Unit Tests** | ✅ |
-| **E2E Tests** | ✅ |
+| Check          | Status |
+| -------------- | ------ |
+| **Lint**       | ✅     |
+| **Unit Tests** | ✅     |
+| **E2E Tests**  | ✅     |
 
 **Overall Status:** ✅ All checks passed
 
 ---
-*Last updated: 2026-01-24T14:32:15.123Z*
+
+_Last updated: 2026-01-24T14:32:15.123Z_
 ```
 
 ---
@@ -375,6 +391,7 @@ Timeline (przykładowy PR):
 Po zakończeniu workflow, dostępne są następujące artifacts:
 
 ### Unit Test Coverage
+
 - **Nazwa:** `unit-test-coverage`
 - **Zawartość:**
   - `coverage/` - HTML raport (otwórz `index.html`)
@@ -383,6 +400,7 @@ Po zakończeniu workflow, dostępne są następujące artifacts:
 - **Dostęp:** Actions → Workflow run → Artifacts
 
 ### Playwright Report
+
 - **Nazwa:** `playwright-report`
 - **Zawartość:**
   - Interaktywny HTML raport z testami
@@ -392,6 +410,7 @@ Po zakończeniu workflow, dostępne są następujące artifacts:
 - **Dostęp:** Actions → Workflow run → Artifacts
 
 ### Playwright Test Results
+
 - **Nazwa:** `playwright-test-results`
 - **Zawartość:**
   - Szczegóły wykonania każdego testu
@@ -450,6 +469,7 @@ Bot automatycznie dodaje/aktualizuje komentarz z podsumowaniem.
 ### Problem: Workflow się nie uruchamia
 
 **Sprawdź:**
+
 - ✅ Czy plik jest w `.github/workflows/`
 - ✅ Czy nazwa pliku kończy się na `.yml` lub `.yaml`
 - ✅ Czy PR jest do gałęzi `main`
@@ -457,6 +477,7 @@ Bot automatycznie dodaje/aktualizuje komentarz z podsumowaniem.
 ### Problem: E2E tests failują
 
 **Sprawdź:**
+
 - ✅ Czy environment "integration" istnieje
 - ✅ Czy sekrety są ustawione w environment
 - ✅ Logi w Actions → E2E Tests job
@@ -464,6 +485,7 @@ Bot automatycznie dodaje/aktualizuje komentarz z podsumowaniem.
 ### Problem: Status comment się nie pojawia
 
 **Sprawdź:**
+
 - ✅ Czy wszystkie 3 joby zakończyły się sukcesem
 - ✅ Czy workflow ma uprawnienia `pull-requests: write`
 - ✅ Logi w Actions → PR Status Comment job
@@ -473,12 +495,14 @@ Bot automatycznie dodaje/aktualizuje komentarz z podsumowaniem.
 ## 📈 Metryki sukcesu
 
 **Cel:**
+
 - ✅ Lint: < 30s
 - ✅ Unit Tests: < 3min
 - ✅ E2E Tests: < 6min
 - ✅ Całkowity czas: < 10min
 
 **Coverage:**
+
 - Unit Tests: > 80%
 - E2E Tests: Wszystkie testy przechodzą
 

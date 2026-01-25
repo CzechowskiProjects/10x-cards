@@ -106,7 +106,7 @@ Tworząc scenariusze CI/CD w środowisku JavaScript/Node.js, plik **package.json
 
 Wskazanie na dostępne zależności, skrypty i narzędzia ułatwi AI pracę nad scenariuszem dopasowanym do potrzeb projektu.
 
-Jak zauważyłeś, nie rozwiązuje to jednak wszystkich problemów, a przy generowaniu scenariuszy można się zmierzyć z problemem limitów wiedzy AI. Tutaj do gry wchodzą narzędzia takie jak terminal, publiczne API GitHuba, dodatkowa dokumentacja czy dedykowane instrukcje. 
+Jak zauważyłeś, nie rozwiązuje to jednak wszystkich problemów, a przy generowaniu scenariuszy można się zmierzyć z problemem limitów wiedzy AI. Tutaj do gry wchodzą narzędzia takie jak terminal, publiczne API GitHuba, dodatkowa dokumentacja czy dedykowane instrukcje.
 
 ### Terminal i publiczne API w regułach dla AI
 
@@ -162,7 +162,7 @@ Kształt scenariusza, który zbudowaliśmy w tej lekcji, jest ściśle powiązan
 
 W kolejnej lekcji, kiedy uzyskamy dostęp do środowisk, będziemy bazować na zdobytej wiedzy aby wprowadzić nowy scenariusz dla mastera, pod Continuous Delivery.
 
-W razie pytań lub wątpliwości czekamy na twoje uwagi i pomysły w sekcji [#Dyskusje - praktyka \[10X\]](https://bravecourses.circle.so/c/watki-dotyczace-lekcji-i-cwiczen) 
+W razie pytań lub wątpliwości czekamy na twoje uwagi i pomysły w sekcji [#Dyskusje - praktyka \[10X\]](https://bravecourses.circle.so/c/watki-dotyczace-lekcji-i-cwiczen)
 
 ## 👨‍💻 Ćwiczenia praktyczne
 
@@ -192,4 +192,4 @@ W razie pytań lub wątpliwości czekamy na twoje uwagi i pomysły w sekcji [#Dy
 2. Zainstaluj zależności przez \`npm install\`
 3. Wykorzystaj instrukcję z README.md do wygenerowania nowej strony na dowolny temat
 4. W sekcji [#Dyskusje - ogólne \[10X\]](https://bravecourses.circle.so/c/dyskusje-10x) pochwal się efektami
-![Ilustracja z lekcji](https://assets-v2.circle.so/ekrtcr8j44qd531ut1i2iwox5c9h)
+   ![Ilustracja z lekcji](https://assets-v2.circle.so/ekrtcr8j44qd531ut1i2iwox5c9h)

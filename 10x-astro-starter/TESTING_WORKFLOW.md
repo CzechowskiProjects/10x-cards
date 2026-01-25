@@ -217,6 +217,7 @@ act pull_request --secret-file .secrets
 ### Problem: Workflow się nie uruchamia
 
 **Rozwiązanie:**
+
 - Sprawdź czy plik jest w `.github/workflows/`
 - Sprawdź czy nazwa pliku kończy się na `.yml` lub `.yaml`
 - Sprawdź czy workflow ma poprawną składnię YAML
@@ -224,6 +225,7 @@ act pull_request --secret-file .secrets
 ### Problem: Job się nie uruchamia
 
 **Rozwiązanie:**
+
 - Sprawdź warunki `if:` w jobie
 - Sprawdź zależności `needs:` - czy poprzedni job zakończył się sukcesem?
 - Sprawdź czy masz odpowiednie uprawnienia (dla `status-comment`)
@@ -231,6 +233,7 @@ act pull_request --secret-file .secrets
 ### Problem: E2E tests failują
 
 **Rozwiązanie:**
+
 - Sprawdź czy environment "integration" istnieje w Settings → Environments
 - Sprawdź czy sekrety są ustawione w environment
 - Sprawdź logi - może brakować zmiennych środowiskowych
@@ -238,6 +241,7 @@ act pull_request --secret-file .secrets
 ### Problem: Status comment się nie pojawia
 
 **Rozwiązanie:**
+
 - Sprawdź czy wszystkie 3 joby (`lint`, `unit-test`, `e2e-test`) zakończyły się sukcesem
 - Sprawdź uprawnienia workflow - musi mieć `pull-requests: write`
 - Sprawdź logi joba `status-comment` - może być błąd w skrypcie
@@ -245,6 +249,7 @@ act pull_request --secret-file .secrets
 ### Problem: Coverage reports nie są dostępne
 
 **Rozwiązanie:**
+
 - Sprawdź czy `vitest.config.ts` ma poprawną konfigurację coverage
 - Sprawdź czy folder `coverage/` jest w `.gitignore` (powinien być)
 - Sprawdź artifacts w Actions → workflow run → Artifacts

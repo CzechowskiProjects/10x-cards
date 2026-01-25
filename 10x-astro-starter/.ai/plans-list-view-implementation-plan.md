@@ -35,6 +35,7 @@ if (!session || !session.user || !session.user.id || !session.access_token) {
 **Purpose:** Main component that displays list of user's plans
 
 **Features:**
+
 - Fetches plans from Supabase on mount using `PlanListItemDTO` type
 - Displays plans in a responsive grid/list layout
 - Shows plan title, creation date, and last update date
@@ -47,6 +48,7 @@ if (!session || !session.user || !session.user.id || !session.access_token) {
 **Access:** Available to all authenticated users
 
 **Data Fetching:**
+
 - Uses Supabase client to query `plans` table
 - Filters by `user_id` from session
 - Selects only: `id`, `title`, `created_at`, `updated_at` (PlanListItemDTO)
@@ -57,6 +59,7 @@ if (!session || !session.user || !session.user.id || !session.access_token) {
 **Purpose:** Individual plan card component
 
 **Features:**
+
 - Displays plan title (truncated if too long)
 - Shows formatted creation and update dates
 - Click handler for navigation to details
@@ -65,6 +68,7 @@ if (!session || !session.user || !session.user.id || !session.access_token) {
 - ARIA labels for accessibility
 
 **Props:**
+
 ```typescript
 interface PlanCardProps {
   plan: PlanListItemDTO;
@@ -77,6 +81,7 @@ interface PlanCardProps {
 **Purpose:** Action buttons for each plan (edit title, delete)
 
 **Features:**
+
 - Edit button (opens inline edit or modal)
 - Delete button (opens confirmation dialog)
 - Only shown on hover/focus for cleaner UI
@@ -134,6 +139,7 @@ Redirect back to /plans
 **Endpoint:** Direct Supabase client query (no API route needed)
 
 **Query:**
+
 ```typescript
 const { data, error } = await supabase
   .from("plans")
@@ -145,6 +151,7 @@ const { data, error } = await supabase
 **Response Type:** `PlanListItemDTO[]`
 
 **Error Handling:**
+
 - Network errors: Show error message with retry button
 - Authentication errors: Redirect to login
 - Empty results: Show empty state
@@ -174,6 +181,7 @@ const [error, setError] = useState<ErrorResponseDTO | null>(null);
 **Decision:** Use Supabase client directly in React component.
 
 **Reasoning:**
+
 1. **Simplicity**: No need for intermediate API layer for simple CRUD
 2. **Performance**: Direct database query is faster
 3. **Type Safety**: Supabase client provides TypeScript types
@@ -184,6 +192,7 @@ const [error, setError] = useState<ErrorResponseDTO | null>(null);
 **Decision:** Only fetch minimal fields needed for list view.
 
 **Reasoning:**
+
 1. **Performance**: Avoids loading large `user_input` and `ai_response` fields
 2. **Network**: Reduces payload size significantly
 3. **UX**: Faster page load times
@@ -194,6 +203,7 @@ const [error, setError] = useState<ErrorResponseDTO | null>(null);
 **Decision:** Show most recently updated plans first.
 
 **Reasoning:**
+
 1. **User Expectation**: Most recent activity is most relevant
 2. **UX**: Users likely want to see their latest plans first
 3. **Consistency**: Matches common list view patterns
@@ -201,15 +211,18 @@ const [error, setError] = useState<ErrorResponseDTO | null>(null);
 ## Error Handling
 
 ### Missing Session
+
 - Redirects to login with `returnUrl`
 - User can return to plans list after login
 
 ### Network Errors
+
 - Display error message in component
 - Show retry button
 - Use toast notification for user feedback
 
 ### Empty State
+
 - Show friendly message
 - Provide link to generator (`/generate`)
 - Check if profile is complete before showing generator link
@@ -217,16 +230,19 @@ const [error, setError] = useState<ErrorResponseDTO | null>(null);
 ## Accessibility
 
 ### ARIA Labels
+
 - Use `aria-label` for plan cards
 - Use `aria-describedby` for dates
 - Use `role="list"` and `role="listitem"` for semantic structure
 
 ### Keyboard Navigation
+
 - All interactive elements keyboard accessible
 - Enter/Space to activate plan card
 - Focus indicators visible (WCAG AA compliant)
 
 ### Screen Reader Support
+
 - Announce loading state
 - Announce error state
 - Announce empty state
@@ -235,15 +251,18 @@ const [error, setError] = useState<ErrorResponseDTO | null>(null);
 ## Responsive Design
 
 ### Mobile (< 640px)
+
 - Single column layout
 - Full-width cards
 - Stacked date information
 
 ### Tablet (640px - 1024px)
+
 - 2 column grid
 - Medium-sized cards
 
 ### Desktop (> 1024px)
+
 - 3 column grid
 - Larger cards with more spacing
 
@@ -276,27 +295,32 @@ const [error, setError] = useState<ErrorResponseDTO | null>(null);
 ## Testing Scenarios
 
 ### Test 1: Unauthenticated Access
+
 1. User not logged in
 2. Navigate to `/plans`
 3. **Expected**: Redirect to `/login?returnUrl=/plans`
 
 ### Test 2: Authenticated with Plans
+
 1. User logged in with saved plans
 2. Navigate to `/plans`
 3. **Expected**: Plans list displays all user's plans
 
 ### Test 3: Authenticated with No Plans
+
 1. User logged in with no saved plans
 2. Navigate to `/plans`
 3. **Expected**: Empty state message with link to generator
 
 ### Test 4: Network Error
+
 1. User logged in
 2. Simulate network error
 3. Navigate to `/plans`
 4. **Expected**: Error message with retry button
 
 ### Test 5: Plan Navigation
+
 1. User logged in with plans
 2. Click on plan card
 3. **Expected**: Navigate to `/plans/[id]` (to be implemented later)

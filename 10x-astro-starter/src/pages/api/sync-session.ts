@@ -55,28 +55,22 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       user: data.session.user,
     });
 
-    // Base64 – wartości JSON (cudzysłowy, przecinki) mogły psuć Set-Cookie i dawać pustą wartość
     const cookieValue = toBase64(sessionJson);
-
     const isDev = import.meta.env.DEV || import.meta.env.MODE === "development";
+    const maxAge = 60 * 60 * 24 * 7; // 7 days
 
-    cookies.set(cookieKey, cookieValue, {
-      httpOnly: true,
-      secure: !isDev,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
+    // Ręczny Set-Cookie – cookies.set() + cookies.headers() na Cloudflare bywa puste w APIRoute
+    const setCookie =
+      `${cookieKey}=${cookieValue}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` +
+      (isDev ? "" : "; Secure");
 
-    const res = new Response(JSON.stringify({ success: true }), {
+    return new Response(JSON.stringify({ success: true }), {
       status: 200,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Set-Cookie": setCookie,
+      },
     });
-    // Jawnie dołączamy Set-Cookie – przy new Response() w APIRoute cookies.set() może nie być mergowane
-    for (const h of cookies.headers()) {
-      res.headers.append("Set-Cookie", h);
-    }
-    return res;
   } catch {
     return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,

@@ -178,28 +178,33 @@ Check isProfileComplete(profile)
 ## Key Implementation Details
 
 ### Hash Fragment Handling
+
 - Hash fragments (`#access_token=xxx`) are **only available client-side**
 - They are **not sent to the server** in HTTP requests
 - `ResetPasswordForm` component handles hash fragment extraction in `useEffect` hook
 - After extracting tokens, hash fragment is cleaned from URL using `window.history.replaceState()`
 
 ### Token Verification States
+
 1. **Hash fragment with access_token**: Supabase already verified token, session can be set directly
 2. **Session exists**: Token was verified earlier, can proceed with password reset
 3. **Query params with token**: Direct link, need to verify token using `verifyOtp()`
 
 ### Error Handling
+
 - Errors in hash fragment are detected client-side
 - Errors are mapped to user-friendly Polish messages
 - Users can request new reset links if token expired
 
 ### Session Validation
+
 - Middleware validates sessions by calling `supabase.auth.getUser()`
 - Invalid sessions (missing user, mismatched IDs) are cleared automatically
 - Protected routes perform additional validation before rendering
 - Components redirect to login instead of showing authentication errors
 
 ### Logout Handling
+
 - Multiple cookie deletion methods ensure complete cleanup
 - Storage adapter used for proper cookie deletion
 - All auth-related cookies cleared (auth token, code verifier, common patterns)

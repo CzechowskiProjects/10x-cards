@@ -11,6 +11,7 @@ This document describes the implementation of authentication callback views, pas
 **File:** `src/pages/auth/callback.astro`
 
 **Purpose:**
+
 - Handles OAuth callbacks from Google
 - Handles email confirmation callbacks from registration
 - Exchanges authorization code for session token
@@ -18,6 +19,7 @@ This document describes the implementation of authentication callback views, pas
 - Redirects to appropriate destination
 
 **Flow:**
+
 1. Receives `code` query parameter from Supabase redirect
 2. Exchanges code for session using `exchangeCodeForSession()`
 3. Saves session to HTTP-only cookies
@@ -26,6 +28,7 @@ This document describes the implementation of authentication callback views, pas
 6. Redirects to `/dashboard` or `/profile` based on completeness
 
 **Key Features:**
+
 - Server-side session management
 - Profile completeness validation
 - Secure cookie storage
@@ -36,12 +39,14 @@ This document describes the implementation of authentication callback views, pas
 **File:** `src/pages/api/logout.ts` + `src/components/LogoutButton.tsx`
 
 **Purpose:**
+
 - Handles user logout on both client and server side
 - Clears all authentication data (localStorage and cookies)
 - Ensures complete session cleanup
 - Redirects to login page
 
 **Flow:**
+
 1. User clicks logout button (e.g., in dashboard)
 2. `LogoutButton` component:
    - Calls `supabase.auth.signOut({ scope: "global" })` on client
@@ -56,6 +61,7 @@ This document describes the implementation of authentication callback views, pas
    - Redirects to `/login?message=logged_out&force_logout=true&force_register=true`
 
 **Key Features:**
+
 - Client-side localStorage clearing
 - Server-side cookie clearing (multiple methods for reliability)
 - Graceful error handling (continues even if signOut fails)
@@ -63,12 +69,14 @@ This document describes the implementation of authentication callback views, pas
 - Redirect to login with success message
 
 **Security Considerations:**
+
 - Global sign out scope clears all sessions
 - Multiple deletion methods ensure cookies are cleared even if one method fails
 - Storage adapter used for proper cookie deletion with same parameters as creation
 - All auth-related cookies cleared to prevent session persistence
 
 **Error Handling:**
+
 - If `signOut()` fails (e.g., session already invalid), continues with manual cookie deletion
 - All errors are logged in development mode
 - Always redirects to login page, even on error
@@ -80,6 +88,7 @@ This document describes the implementation of authentication callback views, pas
 **File:** `src/pages/forgot-password.astro` + `src/components/ForgotPasswordForm.tsx`
 
 **Flow:**
+
 1. User enters email address
 2. `ForgotPasswordForm` calls `supabase.auth.resetPasswordForEmail(email, { redirectTo: '/auth/reset-password' })`
 3. Supabase sends email with reset link
@@ -89,6 +98,7 @@ This document describes the implementation of authentication callback views, pas
 **File:** `src/pages/auth/reset-password.astro` + `src/components/ResetPasswordForm.tsx`
 
 **Current Implementation:**
+
 - Supabase redirects directly to `/auth/reset-password` with hash fragment
 - Hash fragment contains `access_token`, `refresh_token`, and `type=recovery` (if token valid)
 - Hash fragment contains `error` and `error_code` (if token invalid/expired)
@@ -139,12 +149,14 @@ This document describes the implementation of authentication callback views, pas
 **File:** `src/middleware.ts` + `src/pages/dashboard.astro` + `src/components/ProfileStatusCard.tsx`
 
 **Purpose:**
+
 - Validate sessions at multiple levels
 - Prevent showing error messages to unauthenticated users
 - Automatically clear invalid sessions
 - Redirect to login when authentication fails
 
 **Middleware Validation (`src/middleware.ts`):**
+
 1. Reads session from cookies
 2. If session error (refresh_token_not_found, Invalid Refresh Token, Auth session missing):
    - Clears invalid session from cookies
@@ -156,12 +168,14 @@ This document describes the implementation of authentication callback views, pas
 4. Makes validated session available in `Astro.locals.session`
 
 **Protected Route Validation (`src/pages/dashboard.astro`):**
+
 1. Checks if session has `access_token` and `user.id`
 2. Additional validation: verifies user exists in Supabase
 3. If validation fails: redirects to login with returnUrl
 4. Only renders page if all validations pass
 
 **Component-Level Validation (`src/components/ProfileStatusCard.tsx`):**
+
 1. Checks if session exists on mount
 2. If no session: redirects to login immediately
 3. When loading profile, if `getUser()` returns no user:
@@ -169,6 +183,7 @@ This document describes the implementation of authentication callback views, pas
    - Prevents "User not authenticated" error messages
 
 **Key Features:**
+
 - Multi-layer validation (middleware, route, component)
 - Automatic cleanup of invalid sessions
 - Redirects instead of error messages for better UX
@@ -179,16 +194,19 @@ This document describes the implementation of authentication callback views, pas
 ### Why Direct Redirect to `/auth/reset-password`?
 
 **Previous Approach (Not Used):**
+
 - Redirect to `/api/verify-reset` endpoint
 - Server-side hash fragment handling (impossible - hash not sent to server)
 - Multiple redirects
 
 **Current Approach:**
+
 - Direct redirect to `/auth/reset-password`
 - Client-side hash fragment handling
 - Single redirect, better UX
 
 **Reason:**
+
 - Hash fragments (`#access_token=xxx`) are **never sent to the server** in HTTP requests
 - They are only available in browser JavaScript via `window.location.hash`
 - Therefore, hash fragment handling must be done client-side
@@ -212,6 +230,7 @@ This document describes the implementation of authentication callback views, pas
 ## Error Scenarios
 
 ### 1. Logout with Invalid Session
+
 - User already logged out or session expired
 - `signOut()` may fail with "Auth session missing"
 - Endpoint continues with manual cookie deletion
@@ -219,6 +238,7 @@ This document describes the implementation of authentication callback views, pas
 - No error shown to user (graceful degradation)
 
 ### 2. Dashboard Access After Logout
+
 - User tries to access `/dashboard` after logout
 - Middleware detects invalid session and clears it
 - Dashboard page validates session and redirects to login
@@ -226,6 +246,7 @@ This document describes the implementation of authentication callback views, pas
 - No error messages shown, smooth redirect to login
 
 ### 3. Invalid Session in Middleware
+
 - Cookie exists but session is invalid (expired, user deleted, etc.)
 - Middleware calls `getUser()` to validate
 - If validation fails: session cleared, set to null
@@ -235,18 +256,22 @@ This document describes the implementation of authentication callback views, pas
 ### 4. Token Expired
 
 ### 1. Token Expired
+
 - Supabase redirects with `#error=access_denied&error_code=otp_expired`
 - Component detects error and displays: "Link wygasł. Poproś o nowy link resetu hasła."
 
 ### 6. Token Already Used
+
 - Supabase returns error during verification
 - Component displays: "Link został już użyty. Poproś o nowy link resetu hasła."
 
 ### 3. Invalid Token
+
 - Supabase redirects with error in hash
 - Component displays: "Link resetu hasła jest nieprawidłowy. Poproś o nowy link resetu hasła."
 
 ### 8. Missing Token
+
 - No token in hash or query params
 - Component displays: "Brak tokenu resetu hasła. Użyj linku z emaila."
 
@@ -283,6 +308,7 @@ This document describes the implementation of authentication callback views, pas
 ## Testing Scenarios
 
 ### Happy Path
+
 1. User requests password reset
 2. Receives email with link
 3. Clicks link (token valid)
@@ -293,6 +319,7 @@ This document describes the implementation of authentication callback views, pas
 8. Redirected to `/login`
 
 ### Error Path - Dashboard Access After Logout
+
 1. User logs out successfully
 2. User tries to access `/dashboard` directly
 3. Middleware detects invalid session and clears it
@@ -301,6 +328,7 @@ This document describes the implementation of authentication callback views, pas
 6. No error messages shown
 
 ### Error Path - Expired Token
+
 1. User requests password reset
 2. Receives email with link
 3. Waits too long (token expires)
@@ -310,6 +338,7 @@ This document describes the implementation of authentication callback views, pas
 7. User can request new link
 
 ### Error Path - Invalid Token
+
 1. User requests password reset
 2. Receives email with link
 3. Token is invalid (tampered or expired)
