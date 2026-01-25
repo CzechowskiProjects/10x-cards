@@ -1,5 +1,6 @@
 # Wymagane: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID — w Environment "production" lub Repository secrets
 # Nazwa projektu Pages: 10x-cards (zgodna z Cloudflare Workers & Pages)
+# Push test: 2026-01-25
 name: Deploy to Cloudflare Pages (main)
 
 on:
