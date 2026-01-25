@@ -52,3 +52,16 @@ export function getSupabaseClient(cookies?: AstroCookies): SupabaseClient<Databa
 
   return createClient<Database>(supabaseUrl, supabaseAnonKey);
 }
+
+/** Klient bez persistencji – do walidacji tokenów (np. sync-session w CF Workers, gdzie nie ma localStorage). */
+export function getSupabaseClientNoStorage(): SupabaseClient<Database> {
+  const supabaseUrl = import.meta.env.SUPABASE_URL;
+  const supabaseAnonKey = import.meta.env.SUPABASE_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Missing SUPABASE_URL or SUPABASE_KEY");
+  }
+  const noop = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, {
+    auth: { storage: noop, persistSession: false },
+  });
+}

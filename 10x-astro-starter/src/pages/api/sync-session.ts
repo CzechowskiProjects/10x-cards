@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getSupabaseClient } from "../../db/supabase.client";
+import { getSupabaseClientNoStorage } from "../../db/supabase.client";
 import { getSupabaseAuthCookieKey, toBase64 } from "../../lib/utils/supabase-cookies";
 
 /**
@@ -27,8 +27,8 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
-    // Klient bez storage – tylko walidacja tokenów, unikamy setItem (mógł rzucać przy dużym payload na CF)
-    const supabase = getSupabaseClient();
+    // No-op storage + persistSession: false – w Workers nie ma localStorage, setSession by rzucał
+    const supabase = getSupabaseClientNoStorage();
 
     const { data, error } = await supabase.auth.setSession({
       access_token,
