@@ -78,6 +78,21 @@ W workflow nazwa projektu Pages to `garder-ai` (w `.github/workflows/master.yml`
 
 W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE_URL`, `SUPABASE_KEY`, `OPENROUTER_API_KEY`).
 
+#### KV namespace SESSION (wymagane – bez tego 500)
+
+Adapter `@astrojs/cloudflare` korzysta z binda **SESSION** do KV. Bez niego aplikacja zwraca 500.
+
+1. Utwórz namespace i skopiuj ID:
+   ```bash
+   cd 10x-astro-starter
+   npx wrangler kv:namespace create SESSION
+   ```
+   W outputcie będzie `id = "..."` – skopiuj tę wartość.
+
+2. Wklej ID do `wrangler.jsonc` w `kv_namespaces[0].id` (zamień `YOUR_KV_NAMESPACE_ID`).
+
+3. Zrób commit, push i redeploy.
+
 ## Available Scripts
 
 - `npm run dev` - Start development server
