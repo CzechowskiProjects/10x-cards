@@ -76,19 +76,13 @@ export default function PlanDetails({ session, planId }: PlanDetailsProps) {
         });
       }
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        throw new Error("User not authenticated");
-      }
+      if (!session?.user?.id) throw new Error("User not authenticated");
 
-      // Fetch full plan details
       const { data, error: planError } = await supabase
         .from("plans")
         .select("*")
         .eq("id", planId)
-        .eq("user_id", user.id)
+        .eq("user_id", session.user.id)
         .single();
 
       if (planError) {

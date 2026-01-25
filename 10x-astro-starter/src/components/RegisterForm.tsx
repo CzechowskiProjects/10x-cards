@@ -1,6 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
-import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,16 +47,6 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
     confirmPassword?: string;
   }>({});
 
-  // Initialize Supabase client - hook must be called unconditionally
-  const supabaseClient = useSupabaseClient();
-
-  // Set error state if client initialization failed
-  useEffect(() => {
-    if (!supabaseClient) {
-      setError("Błąd konfiguracji. Skontaktuj się z administratorem.");
-    }
-  }, [supabaseClient]);
-
   /**
    * Validates email format
    */
@@ -102,85 +91,53 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
   };
 
   /**
-   * Handles form submission
+   * Handles form submission via POST /api/auth/register (Supabase SSR, emailRedirectTo /api/auth/callback).
    */
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setSuccess(false);
 
-    // Client-side validation
-    if (!validateForm()) {
-      return;
-    }
-
-    if (!supabaseClient) {
-      setError("Błąd konfiguracji. Skontaktuj się z administratorem.");
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsLoading(true);
 
     try {
-      const baseUrl = import.meta.env.PUBLIC_SITE_URL || window.location.origin;
-      const { data, error: authError } = await supabaseClient.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          emailRedirectTo: `${baseUrl}/auth/callback`,
-        },
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
+        credentials: "include",
       });
 
-      if (authError) {
-        let errorMessage = "Błąd rejestracji. Spróbuj ponownie później.";
+      const data = (await res.json()) as {
+        success?: boolean;
+        error?: string;
+        session?: unknown;
+      };
 
-        if (authError.message?.includes("User already registered")) {
-          errorMessage = "Użytkownik o tym adresie email już istnieje. Zaloguj się.";
-        } else if (authError.message?.includes("Invalid email")) {
-          errorMessage = "Podaj prawidłowy adres email";
-        } else if (authError.message?.includes("Password should be at least")) {
-          errorMessage = "Hasło musi mieć minimum 8 znaków";
-        } else if (authError.message?.includes("rate_limit")) {
-          errorMessage = "Zbyt wiele prób. Spróbuj ponownie za chwilę.";
-        } else if (authError.message) {
-          errorMessage = authError.message;
-        }
-
-        setError(errorMessage);
+      if (!data.success) {
+        let msg = data.error || "Błąd rejestracji. Spróbuj ponownie później.";
+        if (msg.includes("User already registered")) msg = "Użytkownik o tym adresie email już istnieje. Zaloguj się.";
+        else if (msg.includes("Invalid email")) msg = "Podaj prawidłowy adres email";
+        else if (msg.includes("Password should be at least")) msg = "Hasło musi mieć minimum 8 znaków";
+        else if (msg.includes("rate_limit")) msg = "Zbyt wiele prób. Spróbuj ponownie za chwilę.";
+        setError(msg);
         return;
       }
 
-      // Gdy konfirmacja email wyłączona – signUp zwraca sesję; sync i redirect jak przy logowaniu
-      if (data?.session) {
-        try {
-          await fetch("/api/sync-session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              access_token: data.session.access_token,
-              refresh_token: data.session.refresh_token,
-            }),
-            credentials: "include",
-          });
-        } catch {
-          // kontynuuj – redirect i tak wykona pełne przeładowanie
-        }
-        await new Promise((r) => setTimeout(r, 40));
+      if (data.session) {
         window.location.href = returnUrl || "/dashboard";
         return;
       }
 
-      // Success – konfirmacja włączona, pokazuj komunikat o emailu
       setSuccess(true);
       setFormData({ email: "", password: "", confirmPassword: "" });
     } catch (err) {
-      let errorMessage = "Błąd rejestracji. Spróbuj ponownie później.";
-
-      if (err instanceof Error) {
-        errorMessage = err.message;
-      }
-
-      setError(errorMessage);
+      setError(err instanceof Error ? err.message : "Błąd rejestracji. Spróbuj ponownie później.");
     } finally {
       setIsLoading(false);
     }
@@ -232,7 +189,7 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
             placeholder="twoj@email.com"
             value={formData.email}
             onChange={handleChange}
-            disabled={isLoading || !supabaseClient}
+            disabled={isLoading}
             aria-invalid={!!validationErrors.email}
             aria-describedby={validationErrors.email ? "email-error" : undefined}
             required
@@ -253,7 +210,7 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
             placeholder="Minimum 8 znaków"
             value={formData.password}
             onChange={handleChange}
-            disabled={isLoading || !supabaseClient}
+            disabled={isLoading}
             aria-invalid={!!validationErrors.password}
             aria-describedby={validationErrors.password ? "password-error" : undefined}
             required
@@ -274,7 +231,7 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
             placeholder="Powtórz hasło"
             value={formData.confirmPassword}
             onChange={handleChange}
-            disabled={isLoading || !supabaseClient}
+            disabled={isLoading}
             aria-invalid={!!validationErrors.confirmPassword}
             aria-describedby={validationErrors.confirmPassword ? "confirm-password-error" : undefined}
             required
@@ -286,13 +243,7 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
           )}
         </div>
 
-        <Button
-          type="submit"
-          disabled={isLoading || !supabaseClient}
-          className="w-full"
-          size="lg"
-          aria-label="Zarejestruj się"
-        >
+        <Button type="submit" disabled={isLoading} className="w-full" size="lg" aria-label="Zarejestruj się">
           {isLoading ? (
             <>
               <span className="animate-spin mr-2">⏳</span>

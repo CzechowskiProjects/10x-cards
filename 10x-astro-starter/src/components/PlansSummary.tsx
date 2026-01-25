@@ -62,18 +62,17 @@ export default function PlansSummary({ session, enabled = false }: PlansSummaryP
     setError(null);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        throw new Error("User not authenticated");
+      if (!session?.user?.id) throw new Error("User not authenticated");
+      if (session.access_token && session.refresh_token) {
+        await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
       }
-
-      // Use count query for better performance (only get count, not full data)
       const { count, error: plansError } = await supabase
         .from("plans")
         .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id);
+        .eq("user_id", session.user.id);
 
       if (plansError) {
         throw plansError;

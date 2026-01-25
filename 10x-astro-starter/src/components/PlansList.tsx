@@ -68,18 +68,12 @@ export default function PlansList({ session }: PlansListProps) {
         });
       }
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        throw new Error("User not authenticated");
-      }
+      if (!session?.user?.id) throw new Error("User not authenticated");
 
-      // Fetch only minimal fields needed for list view (PlanListItemDTO)
       const { data, error: plansError } = await supabase
         .from("plans")
         .select("id, title, created_at, updated_at")
-        .eq("user_id", user.id)
+        .eq("user_id", session.user.id)
         .order("updated_at", { ascending: false });
 
       if (plansError) {

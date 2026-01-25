@@ -36,7 +36,13 @@ export const POST: APIRoute = async ({ request }) => {
     const msg = err instanceof Error ? err.message : String(err);
     // eslint-disable-next-line no-console -- log w catch API
     console.error("[sync-session]", msg);
-    return new Response(JSON.stringify({ error: "Failed to sync session" }), {
+    const body: { error: string; details?: { message: string } } = {
+      error: "Failed to sync session",
+    };
+    if (import.meta.env.DEV) {
+      body.details = { message: msg };
+    }
+    return new Response(JSON.stringify(body), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });

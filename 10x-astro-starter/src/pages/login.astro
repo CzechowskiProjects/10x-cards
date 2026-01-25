@@ -10,6 +10,7 @@
  * - Automatic redirect for authenticated users
  * - returnUrl support from query params
  * - URL validation for returnUrl
+ * - Redirect gdy w URL są email/password (bezpieczeństwo – dane logowania nie w linku)
  */
 import Layout from "../layouts/Layout.astro";
 import LoginForm from "../components/LoginForm";
@@ -17,6 +18,14 @@ import LoginForm from "../components/LoginForm";
 // Note: We don't redirect authenticated users away from register/login pages
 // Users should be able to register a new account or log in even if already logged in
 // This allows account switching
+
+// Usuń email/hasło z URL – dane logowania nie powinny być w linku (historia, serwery, referrer)
+if (Astro.url.searchParams.has("email") || Astro.url.searchParams.has("password")) {
+  const u = new URL(Astro.url.href);
+  u.searchParams.delete("email");
+  u.searchParams.delete("password");
+  return Astro.redirect(u.pathname + u.search);
+}
 
 // Extract and validate returnUrl from query params
 const returnUrlParam = Astro.url.searchParams.get("returnUrl");
@@ -45,7 +54,7 @@ if (returnUrlParam) {
     role="main"
   >
     <div class="w-full max-w-md">
-      <LoginForm client:load returnUrl={validatedReturnUrl} />
+      <LoginForm client:load returnUrl={validatedReturnUrl ?? "/dashboard"} />
     </div>
   </main>
 </Layout>

@@ -17,7 +17,7 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {
-      include: ["@radix-ui/react-alert-dialog"],
+      include: ["@radix-ui/react-alert-dialog", "@radix-ui/react-dialog", "@supabase/supabase-js"],
     },
     resolve: {
       // Use react-dom/server.edge in production to avoid MessageChannel (not in CF Workers).

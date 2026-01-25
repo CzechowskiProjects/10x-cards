@@ -110,8 +110,8 @@ function buildUserMessage(userInput: string): string {
 ${userInput}`;
 }
 export const POST: APIRoute = async ({ request, locals }) => {
-  // Step 1: Authentication check
-  if (!locals.session) {
+  // Step 1: Authentication – tylko user z getUser() (zweryfikowany z serwerem Auth)
+  if (!locals.user) {
     const errorResponse: ErrorResponseDTO = {
       error: "Unauthorized",
       code: "AUTH_REQUIRED",
@@ -122,7 +122,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
   }
 
-  const userId = locals.session.user.id;
+  const userId = locals.user.id;
 
   // Step 2: Parse and validate request body
   let body: unknown;
@@ -675,16 +675,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     // Handle unexpected errors
+    const errMsg = error instanceof Error ? error.message : "Unknown error";
     // eslint-disable-next-line no-console
     console.error("Unexpected AI generation error:", {
       userId: userId,
       timestamp: new Date().toISOString(),
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: errMsg,
     });
 
     const errorResponse: ErrorResponseDTO = {
       error: "Failed to generate plan. Please try again.",
       code: "AI_GENERATION_FAILED",
+      ...(import.meta.env.DEV && { details: { message: errMsg } }),
     };
     return new Response(JSON.stringify(errorResponse), {
       status: 500,

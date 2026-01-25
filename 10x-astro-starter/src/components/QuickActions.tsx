@@ -56,21 +56,19 @@ export default function QuickActions({ session }: QuickActionsProps) {
    * Loads user profile to check completeness
    */
   const loadProfile = useCallback(async () => {
-    if (!supabase || !session) {
+    if (!supabase || !session?.user?.id) {
       setIsLoadingProfile(false);
       return;
     }
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        setIsLoadingProfile(false);
-        return;
+      if (session.access_token && session.refresh_token) {
+        await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
       }
-
-      const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
 
       if (!error && data) {
         setProfile(data);

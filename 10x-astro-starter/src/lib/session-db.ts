@@ -1,10 +1,13 @@
 /**
  * Sesje serwerowe w Supabase (public.user_sessions).
  * W ciasteczku tylko session_id; tokeny i dane użytkownika w DB.
- * Wymaga: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET.
+ * Wymaga: SUPABASE_SERVICE_ROLE_KEY.
+ * Weryfikacja JWT:
+ * - ES256/RS256: przez JWKS (SUPABASE_URL/auth/v1/.well-known/jwks.json) – projekty z asymetrycznymi kluczami.
+ * - HS256 (legacy): przez SUPABASE_JWT_SECRET – tylko gdy JWKS nie zwraca kluczy.
  */
 
-import { jwtVerify } from "jose";
+import { jwtVerify, createRemoteJWKSet } from "jose";
 import { getSupabaseServiceRoleClient } from "../db/supabase.client";
 
 export const SESSION_COOKIE_NAME = "sb-session-id";
@@ -48,15 +51,48 @@ export interface SessionRow {
 
 /**
  * Weryfikuje JWT (Supabase), wstawia sesję do user_sessions, zwraca id.
- * Wymaga SUPABASE_JWT_SECRET.
+ * Dla ES256/RS256 (asymetryczne klucze): JWKS z SUPABASE_URL.
+ * Dla HS256 (legacy): SUPABASE_JWT_SECRET.
  */
 export async function createServerSession(accessToken: string, refreshToken: string): Promise<string> {
-  const secret = import.meta.env.SUPABASE_JWT_SECRET;
-  if (!secret || typeof secret !== "string") {
-    throw new Error("SUPABASE_JWT_SECRET jest wymagane do zapisu sesji w DB");
+  const supabaseUrl = import.meta.env.SUPABASE_URL;
+  if (!supabaseUrl || typeof supabaseUrl !== "string") {
+    throw new Error("SUPABASE_URL jest wymagane do weryfikacji JWT (JWKS)");
   }
 
-  const { payload } = await jwtVerify(accessToken, new TextEncoder().encode(secret));
+  let payload: { sub?: string; email?: string; exp?: number };
+  const jwksUrl = `${supabaseUrl.replace(/\/$/, "")}/auth/v1/.well-known/jwks.json`;
+
+  try {
+    const jwks = createRemoteJWKSet(new URL(jwksUrl));
+    const result = await jwtVerify(accessToken, jwks);
+    payload = result.payload;
+  } catch (jwksError) {
+    const secret = import.meta.env.SUPABASE_JWT_SECRET;
+    if (secret && typeof secret === "string") {
+      try {
+        const key = await crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode(secret),
+          { name: "HMAC", hash: "SHA-256" },
+          false,
+          ["verify"]
+        );
+        const result = await jwtVerify(accessToken, key, { algorithms: ["HS256"] });
+        payload = result.payload;
+      } catch (hsError) {
+        throw new Error(
+          `Weryfikacja JWT nie powiodła się (JWKS i HS256). JWKS: ${jwksError instanceof Error ? jwksError.message : String(jwksError)}; HS256: ${hsError instanceof Error ? hsError.message : String(hsError)}`
+        );
+      }
+    } else {
+      throw new Error(
+        `Weryfikacja JWT przez JWKS nie powiodła się (projekt może używać ES256/RS256 – sprawdź ${jwksUrl}). ` +
+          `Dla legacy HS256 ustaw SUPABASE_JWT_SECRET. Błąd: ${jwksError instanceof Error ? jwksError.message : String(jwksError)}`
+      );
+    }
+  }
+
   const sub = payload.sub;
   const email = (payload.email as string) ?? null;
   const exp = typeof payload.exp === "number" ? payload.exp : Math.floor(Date.now() / 1000) + 3600;

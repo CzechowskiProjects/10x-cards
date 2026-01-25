@@ -151,11 +151,8 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
    * Loads user profile from Supabase
    */
   const loadProfile = useCallback(async () => {
-    if (!supabase || !session) {
-      setError({
-        error: "Brak sesji użytkownika",
-        code: "NO_SESSION",
-      });
+    if (!supabase || !session?.user?.id) {
+      setError({ error: "Brak sesji użytkownika", code: "NO_SESSION" });
       setIsLoading(false);
       return;
     }
@@ -164,32 +161,24 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     setError(null);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        // User is not authenticated - redirect to login
-        window.location.href = "/login?returnUrl=/profile";
-        return;
+      if (session.access_token && session.refresh_token) {
+        await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
       }
 
-      const { data, error: profileError } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      const { data, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", session.user.id)
+        .single();
 
       if (profileError) {
-        // Handle specific error codes
         if (profileError.code === "PGRST116") {
-          // Profile not found - should not happen due to trigger, but handle gracefully
-          setError({
-            error: "Profil nie został znaleziony",
-            code: "NOT_FOUND",
-          });
+          setError({ error: "Profil nie został znaleziony", code: "NOT_FOUND" });
           toast.error("Profil nie został znaleziony. Utwórz profil.");
           setIsLoading(false);
-          return;
-        }
-        if (profileError.message?.includes("JWT") || profileError.code === "PGRST301") {
-          // Authentication error
-          window.location.href = "/login?returnUrl=/profile";
           return;
         }
         throw profileError;
@@ -295,12 +284,7 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
     const previousValues = { ...initialValues };
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        throw new Error("User not authenticated");
-      }
+      if (!session?.user?.id) throw new Error("User not authenticated");
 
       const { data, error: updateError } = await supabase
         .from("profiles")
@@ -310,12 +294,11 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
           soil_type: formValues.soil_type,
           garden_size: formValues.garden_size,
         })
-        .eq("id", user.id)
+        .eq("id", session.user.id)
         .select()
         .single();
 
       if (updateError) {
-        // Handle specific error codes
         if (updateError.code === "23514") {
           // CHECK constraint violation - invalid enum value
           // Try to extract field name from error message if possible
@@ -353,11 +336,6 @@ export default function ProfileForm({ session, returnUrl }: ProfileFormProps) {
           // Permission error
           toast.error("Brak uprawnień do wykonania tej operacji");
           throw updateError;
-        }
-        if (updateError.message?.includes("JWT") || updateError.code === "PGRST301") {
-          // Authentication error
-          window.location.href = "/login?returnUrl=/profile";
-          return;
         }
         throw updateError;
       }

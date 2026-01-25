@@ -1,77 +1,25 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 
-import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 
 /**
- * LogoutButton Component
- *
- * React island component that handles user logout.
- * Calls Supabase signOut and redirects to login page.
- *
- * Features:
- * - Logout button with icon
- * - Loading state during logout
- * - Error handling
- * - Redirect to login after logout
- *
- * @component
- * @example
- * ```tsx
- * <LogoutButton />
- * ```
+ * LogoutButton – wylogowanie przez GET /api/auth/logout (Supabase signOut, ciasteczka).
  */
 export default function LogoutButton() {
   const [isLoading, setIsLoading] = useState(false);
-  const supabase = useSupabaseClient();
 
-  /**
-   * Handles user logout
-   */
-  const handleLogout = async () => {
-    if (!supabase) {
-      toast.error("Błąd konfiguracji. Skontaktuj się z administratorem.");
-      return;
-    }
-
+  const handleLogout = () => {
     setIsLoading(true);
-
-    try {
-      // First, sign out on client side to clear localStorage
-      const { error } = await supabase.auth.signOut({ scope: "global" });
-
-      if (error) {
-        throw error;
-      }
-
-      // Clear localStorage items related to auth
-      try {
-        const keys = Object.keys(localStorage);
-        keys.forEach((key) => {
-          if (key.includes("supabase") || key.includes("auth")) {
-            localStorage.removeItem(key);
-          }
-        });
-      } catch {
-        // Ignore localStorage errors
-      }
-
-      // Call server-side logout endpoint to clear cookies
-      // This ensures cookies are properly cleared on the server
-      window.location.href = "/api/logout";
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Błąd wylogowania. Spróbuj ponownie.";
-      toast.error(errorMessage);
-      setIsLoading(false);
-    }
+    // GET /api/auth/logout: signOut na serwerze + redirect na /login
+    window.location.href = "/api/auth/logout";
+    // toast przy błędzie – użytkownik i tak opuści stronę; ewent. można dodać z opóźnieniem
   };
 
   return (
     <Button
       onClick={handleLogout}
-      disabled={isLoading || !supabase}
+      disabled={isLoading}
       variant="outline"
       size="sm"
       className="gap-2"

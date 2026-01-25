@@ -46,7 +46,9 @@ PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_URL=your-supabase-url
 SUPABASE_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
-SUPABASE_JWT_SECRET=your-jwt-secret-from-supabase-api-settings
+# SUPABASE_JWT_SECRET – tylko przy legacy HS256 (Supabase → Project Settings → API → JWT Secret).
+# Przy ES256/RS256 (nowe projekty) nie jest wymagane – weryfikacja przez JWKS (SUPABASE_URL).
+# SUPABASE_JWT_SECRET=your-jwt-secret-from-supabase-api-settings
 
 # Bazowy URL aplikacji (opcjonalne). Używane w linkach weryfikacyjnych (rejestracja, reset hasła, zmiana emaila).
 # W produkcji ustaw np. PUBLIC_SITE_URL=https://gardner-ai.pages.dev
@@ -85,17 +87,16 @@ W workflow nazwa projektu Pages to `garder-ai` (w `.github/workflows/master.yml`
 
 W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE_URL`, `SUPABASE_KEY`, `OPENROUTER_API_KEY`).
 
-**Uwaga:** Sesje są w Supabase (`user_sessions`), nie w Astro/CF. W `astro.config.mjs` ustawione jest `session: { driver: "memory" }`, żeby **nie** wymagać binda SESSION do KV. Binding KV **SESSION nie jest potrzebny**.
+**Auth (Supabase @supabase/ssr):** Sesje w ciasteczkach (supabase-*-auth-token). W Supabase Dashboard → **Authentication → URL Configuration** ustaw **Redirect URLs**: `https://twoja-domena.pages.dev/api/auth/callback`, `http://localhost:4321/api/auth/callback`. Stary `/auth/callback` przekierowuje na `/api/auth/callback`.
 
 **Krok 2 – zmienne środowiskowe**
 
 - Ten sam projekt **garder-ai** → **Settings** → **Variables and Secrets** (lub **Environment variables**)
 - Dla **Production** (i ewentualnie **Preview**) ustaw:
-  - `SUPABASE_URL`, `SUPABASE_KEY` (anon)
-  - `SUPABASE_SERVICE_ROLE_KEY` ← **wymagane przy sesjach w DB** (middleware, logowanie, callback). Bez tego: 500 przy requeście z ciasteczkiem sesji.
-  - `SUPABASE_JWT_SECRET` ← **wymagane przy sesjach w DB** (zapis sesji: Supabase → Project Settings → API → JWT Secret). Bez tego: 500 przy logowaniu / OAuth callback.
-  - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` ← **muszą być też przy Build** (Build-time), inaczej „Błąd konfiguracji” przy logowaniu
-  - `PUBLIC_SITE_URL=https://gardner-ai.pages.dev` ← **Build** – aby linki weryfikacyjne (rejestracja, reset hasła, zmiana emaila) przekierowywały na produkcję zamiast localhost
+  - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` (albo `SUPABASE_URL`, `SUPABASE_KEY`) – **wymagane** do logowania (createSupabaseServerClient)
+  - `SUPABASE_SERVICE_ROLE_KEY` – **nie jest wymagane** do auth (używane tylko przy starej warstwie `user_sessions`, jeśli zostanie)
+  - `SUPABASE_JWT_SECRET` – nieużywane w nowym auth
+  - `PUBLIC_SITE_URL=https://gardner-ai.pages.dev` ← **Build** – linki weryfikacyjne (rejestracja, reset hasła)
   - `OPENROUTER_API_KEY`
 
 **Supabase – Redirect URLs:** W [Supabase Dashboard](https://supabase.com/dashboard) → **Authentication** → **URL Configuration** dodaj:
@@ -120,7 +121,7 @@ Odpowiedź 500 zwraca puste body. Żeby zobaczyć przyczynę:
 2. Otwórz `https://garder-ai.pages.dev/` w nowej karcie i odśwież
 3. W logach szukaj np.:
    - `Missing Supabase environment variables` → brak `SUPABASE_URL` / `SUPABASE_KEY`
-   - `Missing SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_JWT_SECRET` → brak zmiennych do sesji w DB (Krok 3). Bez `SUPABASE_SERVICE_ROLE_KEY` middleware rzuca przy ciasteczku sesji; bez `SUPABASE_JWT_SECRET` 500 przy logowaniu i OAuth callback.
+   - `Missing SUPABASE_SERVICE_ROLE_KEY` → brak zmiennej do sesji w DB. Przy ES256/RS256 nie trzeba `SUPABASE_JWT_SECRET` (weryfikacja przez JWKS). Przy legacy HS256 ustaw `SUPABASE_JWT_SECRET`.
    - `relation "user_sessions" does not exist` → zastosuj migrację: `supabase db push` albo SQL z `supabase/migrations/20260125000000_create_user_sessions_table.sql` w Supabase → SQL Editor.
    - inny stack/komunikat – wklej go, żeby dobrać poprawkę
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import type { AuthError } from "@supabase/supabase-js";
 
 import { useSupabaseClient } from "@/lib/hooks/useSupabaseClient";
@@ -46,15 +46,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
     password?: string;
   }>({});
 
-  // Initialize Supabase client - hook must be called unconditionally
   const supabaseClient = useSupabaseClient();
-
-  // Set error state if client initialization failed
-  useEffect(() => {
-    if (!supabaseClient) {
-      setError("Błąd konfiguracji. Skontaktuj się z administratorem.");
-    }
-  }, [supabaseClient]);
 
   /**
    * Validates email format
@@ -118,96 +110,48 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
   };
 
   /**
-   * Handles email/password login
+   * Handles email/password login via POST /api/auth/login (Supabase SSR, ciasteczka).
    */
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setShowResendEmail(false);
 
-    // Client-side validation
-    if (!validateForm()) {
-      return;
-    }
-
-    if (!supabaseClient) {
-      setError("Błąd konfiguracji. Skontaktuj się z administratorem.");
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsLoading(true);
 
     try {
-      // Save returnUrl to localStorage if provided
       if (returnUrl) {
         try {
           localStorage.setItem("auth_return_url", returnUrl);
         } catch {
-          // localStorage might not be available (e.g., in private browsing)
+          /* ignore */
         }
       }
 
-      const { data, error: authError } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password,
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        credentials: "include",
       });
 
-      if (authError) {
-        const errorMessage = mapAuthError(authError);
-        setError(errorMessage);
+      const data = (await res.json()) as { success?: boolean; error?: string };
 
-        // Show resend email option if email not confirmed
-        if (authError.message?.includes("Email not confirmed") || authError.message?.includes("email_not_confirmed")) {
-          setShowResendEmail(true);
-        }
-
+      if (data.success) {
+        window.location.href = returnUrl || "/dashboard";
         return;
       }
 
-      // Check if email is confirmed
-      if (data.user && !data.user.email_confirmed_at) {
-        setError("Potwierdź swój adres email. Sprawdź skrzynkę pocztową i kliknij w link potwierdzający.");
+      const errMsg = data.error || "Błąd logowania";
+      setError(mapAuthError({ message: errMsg } as AuthError));
+
+      if (errMsg.includes("Email not confirmed") || errMsg.includes("email_not_confirmed")) {
         setShowResendEmail(true);
-        return;
       }
-
-      // Verify session was created
-      const { data: sessionData } = await supabaseClient.auth.getSession();
-      if (!sessionData.session) {
-        setError("Błąd tworzenia sesji. Spróbuj ponownie.");
-        return;
-      }
-
-      // Sync session to server-side cookies so middleware can read it
-      try {
-        const syncResponse = await fetch("/api/sync-session", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            access_token: sessionData.session.access_token,
-            refresh_token: sessionData.session.refresh_token,
-          }),
-          credentials: "include",
-        });
-
-        if (!syncResponse.ok) {
-          // Continue anyway - user might still be able to access dashboard
-        }
-      } catch {
-        // Continue anyway - user might still be able to access dashboard
-      }
-
-      // Krótkie opóźnienie, żeby przeglądarka zdążyła zapisać Set-Cookie przed nawigacją
-      await new Promise((r) => setTimeout(r, 40));
-
-      // Successful login - full page reload, żeby middleware odczytał sesję z ciasteczek
-      const redirectUrl = returnUrl || "/dashboard";
-      window.location.href = redirectUrl;
     } catch (err) {
-      const errorMessage = err instanceof Error ? mapAuthError(err) : "Błąd logowania. Spróbuj ponownie później.";
-      setError(errorMessage);
+      setError(err instanceof Error ? mapAuthError(err) : "Błąd logowania. Spróbuj ponownie później.");
     } finally {
       setIsLoading(false);
     }
@@ -273,7 +217,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
     <div className="w-full max-w-md mx-auto space-y-6">
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Zaloguj się</h1>
-        <p className="text-gray-600 dark:text-gray-400">Zaloguj się, aby kontynuować planowanie ogrodu</p>
+        <p className="text-gray-600 dark:text-gray-400">Zaloguj się, aby przejść do dashboardu</p>
       </div>
 
       {error && (
@@ -293,7 +237,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
             placeholder="twoj@email.com"
             value={email}
             onChange={handleChange}
-            disabled={isLoading || !supabaseClient}
+            disabled={isLoading}
             aria-invalid={!!validationErrors.email}
             aria-describedby={validationErrors.email ? "email-error" : undefined}
             required
@@ -314,7 +258,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
             placeholder="Wprowadź hasło"
             value={password}
             onChange={handleChange}
-            disabled={isLoading || !supabaseClient}
+            disabled={isLoading}
             aria-invalid={!!validationErrors.password}
             aria-describedby={validationErrors.password ? "password-error" : undefined}
             required
@@ -364,7 +308,7 @@ export default function LoginForm({ returnUrl }: LoginFormProps) {
             // Prevent double submission
             e.currentTarget.form?.requestSubmit();
           }}
-          disabled={isLoading || !supabaseClient}
+          disabled={isLoading}
           className="w-full"
           size="lg"
           aria-label="Zaloguj się"

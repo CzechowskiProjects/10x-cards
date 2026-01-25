@@ -1,95 +1,49 @@
-import type { MiddlewareHandler } from "astro";
-import type { Session } from "@supabase/supabase-js";
-import { getSupabaseClient, getSupabaseClientWithToken, getSupabaseClientNoStorage } from "./db/supabase.client";
-import { SESSION_COOKIE_NAME, getSessionFromDb, updateSessionTokens, deleteSession } from "./lib/session-db";
+import { defineMiddleware } from "astro:middleware";
+import { createSupabaseServerClient } from "./lib/supabase";
 
-/**
- * Middleware: sesje z Supabase (public.user_sessions).
- * - Czyta sb-session-id z ciasteczka, ładuje wiersz z DB.
- * - Gdy access_token wygasł, odświeża przez refresh_token i aktualizuje wiersz.
- * - Ustawia context.locals.supabase (z Bearer) i context.locals.session.
- */
-export const onRequest: MiddlewareHandler = async (context, next) => {
-  const getAnon = () => getSupabaseClient();
-  const hasServiceKey = !!import.meta.env.SUPABASE_SERVICE_ROLE_KEY;
-  const clearAndAnon = (sessionId?: string) => {
-    if (sessionId) {
-      if (hasServiceKey) deleteSession(sessionId).catch(() => undefined);
-      context.cookies.delete(SESSION_COOKIE_NAME, { path: "/" });
-    }
-    context.locals.supabase = getAnon();
-    context.locals.session = null;
-  };
+const PROTECTED_PREFIXES = ["/dashboard", "/profile", "/generate", "/plans"];
+const AUTH_ROUTES = ["/login", "/register"];
 
-  try {
-    const sessionId = context.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (!sessionId) {
-      context.locals.supabase = getAnon();
-      context.locals.session = null;
-      return next();
-    }
-    if (!hasServiceKey) {
-      clearAndAnon(sessionId);
-      return next();
-    }
+export const onRequest = defineMiddleware(async (context, next) => {
+  const supabase = createSupabaseServerClient(context.cookies);
 
-    const row = await getSessionFromDb(sessionId);
-    if (!row) {
-      clearAndAnon(sessionId);
-      return next();
-    }
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
 
-    const expiresAtMs = new Date(row.expires_at).getTime();
-    const needRefresh = expiresAtMs - Date.now() < 60_000;
-
-    let accessToken = row.access_token;
-    let session: Session;
-
-    if (needRefresh) {
-      const { data, error } = await getSupabaseClientNoStorage().auth.refreshSession({
-        refresh_token: row.refresh_token,
-      });
-      if (error || !data.session) {
-        clearAndAnon(sessionId);
-        return next();
-      }
-      const exp = (data.session.expires_at ?? 0) * 1000;
-      await updateSessionTokens(
-        sessionId,
-        data.session.access_token,
-        data.session.refresh_token,
-        new Date(exp).toISOString()
-      );
-      accessToken = data.session.access_token;
-      session = data.session;
-    } else {
-      session = {
-        user: {
-          id: row.user_id,
-          email: row.email ?? undefined,
-          user_metadata: {},
-          app_metadata: {},
-          aud: "authenticated",
-          created_at: "",
-        },
-        access_token: row.access_token,
-        refresh_token: row.refresh_token,
-        expires_at: Math.floor(expiresAtMs / 1000),
-        expires_in: 3600,
-        token_type: "bearer",
-      } as Session;
-    }
-
-    context.locals.supabase = getSupabaseClientWithToken(accessToken);
-    context.locals.session = session;
-  } catch {
-    try {
-      const sid = context.cookies.get(SESSION_COOKIE_NAME)?.value;
-      clearAndAnon(sid);
-    } catch {
-      context.locals.supabase = getAnon();
-      context.locals.session = null;
-    }
+  if (sessionError) {
+    // eslint-disable-next-line no-console -- diagnoza sesji
+    console.error("[middleware] getSession:", sessionError.message);
   }
+
+  // getUser() weryfikuje tożsamość z serwerem Auth – nie używaj session.user z getSession().
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError && session) {
+    // eslint-disable-next-line no-console -- diagnoza użytkownika
+    console.error("[middleware] getUser:", userError.message);
+  }
+
+  context.locals.supabase = supabase;
+  // session tylko gdy mamy zweryfikowanego user; session.user nadpisane przez getUser()
+  context.locals.session = session && user ? { ...session, user } : null;
+  context.locals.user = user;
+
+  const pathname = new URL(context.request.url).pathname;
+  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
+  const isAuthRoute = AUTH_ROUTES.includes(pathname);
+
+  if (isProtected && !user) {
+    return context.redirect("/login");
+  }
+
+  if (isAuthRoute && user) {
+    return context.redirect("/dashboard");
+  }
+
   return next();
-};
+});

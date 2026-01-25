@@ -82,11 +82,8 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
    * Loads user profile from Supabase
    */
   const loadProfile = useCallback(async () => {
-    if (!supabase || !session) {
-      setError({
-        error: "Brak sesji użytkownika",
-        code: "NO_SESSION",
-      });
+    if (!supabase || !session?.user?.id) {
+      setError({ error: "Brak sesji użytkownika", code: "NO_SESSION" });
       setIsLoading(false);
       return;
     }
@@ -95,21 +92,21 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
     setError(null);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        // User is not authenticated - redirect to login
-        window.location.href = "/login?returnUrl=/dashboard";
-        return;
+      // Sesja jest w httpOnly cookies (serwer). Żeby zapytania z RLS działały w kliencie,
+      // ustawiamy tokeny w kliencie Supabase (PlansList/PlanDetails robią to samo).
+      if (session.access_token && session.refresh_token) {
+        await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
       }
+      if (session.user?.email) setCurrentUserEmail(session.user.email);
 
-      // Update current email from fresh user data
-      if (user.email) {
-        setCurrentUserEmail(user.email);
-      }
-
-      const { data, error: profileError } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      const { data, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", session.user.id)
+        .single();
 
       if (profileError) {
         // Handle 404 (profile not found) - create profile automatically
@@ -266,11 +263,10 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
     }
   };
 
-  // Load profile on mount
   useEffect(() => {
-    // If no session, redirect immediately
-    if (!session) {
-      window.location.href = "/login?returnUrl=/dashboard";
+    if (!session?.user?.id) {
+      setError({ error: "Brak sesji użytkownika", code: "NO_SESSION" });
+      setIsLoading(false);
       return;
     }
     loadProfile();

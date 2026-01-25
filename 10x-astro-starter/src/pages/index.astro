@@ -2,18 +2,9 @@
 import LandingPage from "../components/landing/LandingPage.astro";
 import Layout from "../layouts/Layout.astro";
 
-const session = Astro.locals.session;
-// Check if session exists and has a valid user with access token
-// More robust check that ensures session is actually valid
-const isAuthenticated =
-  session !== null &&
-  session !== undefined &&
-  session.user !== null &&
-  session.user !== undefined &&
-  session.user.id !== null &&
-  session.user.id !== undefined &&
-  session.access_token !== null &&
-  session.access_token !== undefined;
+// user z getUser() – zweryfikowany z serwerem Auth (nie session.user z getSession())
+const user = Astro.locals.user;
+const isAuthenticated = !!user?.id;
 ---
 
 <Layout title="GardenPlanner AI - Planowanie ogrodu z AI">
