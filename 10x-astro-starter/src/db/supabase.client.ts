@@ -60,7 +60,11 @@ export function getSupabaseClientNoStorage(): SupabaseClient<Database> {
   if (!supabaseUrl || !supabaseAnonKey) {
     throw new Error("Missing SUPABASE_URL or SUPABASE_KEY");
   }
-  const noop = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  const noop = {
+    getItem: () => null,
+    setItem: () => void 0,
+    removeItem: () => void 0,
+  };
   return createClient<Database>(supabaseUrl, supabaseAnonKey, {
     auth: { storage: noop, persistSession: false },
   });
