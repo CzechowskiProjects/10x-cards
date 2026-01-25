@@ -19,13 +19,9 @@ export default defineConfig({
     resolve: {
       // Use react-dom/server.edge in production to avoid MessageChannel (not in CF Workers).
       // See: https://github.com/withastro/astro/issues/12824
-      alias:
-        import.meta.env.PROD
-          ? {
-              "react-dom/server": "react-dom/server.edge",
-              "react-dom/server.browser": "react-dom/server.edge",
-            }
-          : {},
+      alias: import.meta.env.PROD
+        ? { "react-dom/server": "react-dom/server.edge", "react-dom/server.browser": "react-dom/server.edge" }
+        : {},
     },
   },
   adapter: cloudflare(),
