@@ -124,7 +124,8 @@ export default function RegisterForm({ returnUrl }: RegisterFormProps) {
         if (msg.includes("User already registered")) msg = "Użytkownik o tym adresie email już istnieje. Zaloguj się.";
         else if (msg.includes("Invalid email")) msg = "Podaj prawidłowy adres email";
         else if (msg.includes("Password should be at least")) msg = "Hasło musi mieć minimum 8 znaków";
-        else if (msg.includes("rate_limit")) msg = "Zbyt wiele prób. Spróbuj ponownie za chwilę.";
+        else if (msg.includes("rate limit") || msg.includes("rate_limit"))
+          msg = "Limit wysyłanych emaili został przekroczony (Supabase: ok. 2/godz.). Spróbuj za ok. 1 godzinę.";
         setError(msg);
         return;
       }

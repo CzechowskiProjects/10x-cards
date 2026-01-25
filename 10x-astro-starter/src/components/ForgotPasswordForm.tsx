@@ -159,8 +159,8 @@ export default function ForgotPasswordForm({
       if (resetError) {
         let errorMessage = "Błąd wysyłania emaila. Spróbuj ponownie później.";
 
-        if (resetError.message?.includes("rate_limit")) {
-          errorMessage = "Zbyt wiele prób. Spróbuj ponownie za chwilę.";
+        if (resetError.message?.includes("rate limit") || resetError.message?.includes("rate_limit")) {
+          errorMessage = "Limit wysyłanych emaili został przekroczony (ok. 2/godz.). Spróbuj za ok. 1 godzinę.";
         } else if (resetError.message) {
           errorMessage = resetError.message;
         }
