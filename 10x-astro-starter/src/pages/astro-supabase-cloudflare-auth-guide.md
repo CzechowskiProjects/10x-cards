@@ -1,6 +1,7 @@
 # Astro + Supabase + Cloudflare Pages - Kompletny przewodnik logowania z sesjami
 
 ## 📋 Spis treści
+
 1. [Konfiguracja środowiska](#1-konfiguracja-środowiska)
 2. [Struktura projektu](#2-struktura-projektu)
 3. [Konfiguracja Supabase](#3-konfiguracja-supabase)
@@ -30,13 +31,13 @@ SUPABASE_SERVICE_ROLE_KEY=eyJhbGc...  # Opcjonalnie, tylko dla admin operacji
 ### `astro.config.mjs`
 
 ```javascript
-import { defineConfig } from 'astro/config';
-import cloudflare from '@astrojs/cloudflare';
+import { defineConfig } from "astro/config";
+import cloudflare from "@astrojs/cloudflare";
 
 export default defineConfig({
-  output: 'server',
+  output: "server",
   adapter: cloudflare({
-    mode: 'directory',
+    mode: "directory",
   }),
 });
 ```
@@ -71,9 +72,10 @@ src/
 ### W Supabase Dashboard:
 
 1. **Authentication → URL Configuration**
+
    ```
    Site URL: https://gardner-ai.pages.dev
-   Redirect URLs: 
+   Redirect URLs:
    - https://gardner-ai.pages.dev/api/auth/callback
    - http://localhost:4321/api/auth/callback
    ```
@@ -82,6 +84,7 @@ src/
    - Dostosuj template potwierdzenia email (opcjonalnie)
 
 3. **Database → RLS (Row Level Security)**
+
    ```sql
    -- Przykład: tabela profiles
    CREATE TABLE profiles (
@@ -124,9 +127,9 @@ interface ImportMeta {
 
 declare namespace App {
   interface Locals {
-    supabase: ReturnType<typeof import('./lib/supabase').createSupabaseServerClient>;
-    session: import('@supabase/supabase-js').Session | null;
-    user: import('@supabase/supabase-js').User | null;
+    supabase: ReturnType<typeof import("./lib/supabase").createSupabaseServerClient>;
+    session: import("@supabase/supabase-js").Session | null;
+    user: import("@supabase/supabase-js").User | null;
   }
 }
 ```
@@ -134,7 +137,7 @@ declare namespace App {
 ### `src/lib/types.ts`
 
 ```typescript
-import type { User, Session } from '@supabase/supabase-js';
+import type { User, Session } from "@supabase/supabase-js";
 
 export interface AuthResponse {
   success: boolean;
@@ -157,69 +160,61 @@ export interface RegisterCredentials extends LoginCredentials {
 ### `src/lib/supabase.ts`
 
 ```typescript
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import type { AstroCookies } from 'astro';
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import type { AstroCookies } from "astro";
 
 export function createSupabaseServerClient(cookies: AstroCookies) {
-  return createServerClient(
-    import.meta.env.PUBLIC_SUPABASE_URL,
-    import.meta.env.PUBLIC_SUPABASE_ANON_KEY,
-    {
-      cookies: {
-        get(key: string) {
-          return cookies.get(key)?.value;
-        },
-        set(key: string, value: string, options: CookieOptions) {
-          cookies.set(key, value, {
-            ...options,
-            path: '/',
-            sameSite: 'lax',
-            secure: import.meta.env.PROD,
-            httpOnly: true,
-          });
-        },
-        remove(key: string, options: CookieOptions) {
-          cookies.delete(key, {
-            ...options,
-            path: '/',
-          });
-        },
+  return createServerClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY, {
+    cookies: {
+      get(key: string) {
+        return cookies.get(key)?.value;
       },
-    }
-  );
+      set(key: string, value: string, options: CookieOptions) {
+        cookies.set(key, value, {
+          ...options,
+          path: "/",
+          sameSite: "lax",
+          secure: import.meta.env.PROD,
+          httpOnly: true,
+        });
+      },
+      remove(key: string, options: CookieOptions) {
+        cookies.delete(key, {
+          ...options,
+          path: "/",
+        });
+      },
+    },
+  });
 }
 
 // Opcjonalnie: Admin client (używaj ostrożnie!)
 export function createSupabaseAdminClient() {
   const serviceRoleKey = import.meta.env.SUPABASE_SERVICE_ROLE_KEY;
-  
+
   if (!serviceRoleKey) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set');
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set");
   }
 
-  return createServerClient(
-    import.meta.env.PUBLIC_SUPABASE_URL,
-    serviceRoleKey,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    }
-  );
+  return createServerClient(import.meta.env.PUBLIC_SUPABASE_URL, serviceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
 }
 ```
 
 ### `src/middleware.ts`
 
 ```typescript
-import { defineMiddleware } from 'astro:middleware';
-import { createSupabaseServerClient } from './lib/supabase';
+import { defineMiddleware } from "astro:middleware";
+import { createSupabaseServerClient } from "./lib/supabase";
 
 export const onRequest = defineMiddleware(async (context, next) => {
   // Utwórz klienta Supabase
   const supabase = createSupabaseServerClient(context.cookies);
-  
+
   // Pobierz sesję
   const {
     data: { session },
@@ -227,7 +222,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } = await supabase.auth.getSession();
 
   if (sessionError) {
-    console.error('Session error:', sessionError);
+    console.error("Session error:", sessionError);
   }
 
   // Pobierz użytkownika (jeśli jest sesja)
@@ -237,7 +232,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } = await supabase.auth.getUser();
 
   if (userError && session) {
-    console.error('User error:', userError);
+    console.error("User error:", userError);
   }
 
   // Udostępnij w context.locals
@@ -247,21 +242,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // Przekierowania dla chronionych stron
   const url = new URL(context.request.url);
-  const protectedRoutes = ['/dashboard', '/profile', '/settings'];
-  const isProtectedRoute = protectedRoutes.some(route => 
-    url.pathname.startsWith(route)
-  );
+  const protectedRoutes = ["/dashboard", "/profile", "/settings"];
+  const isProtectedRoute = protectedRoutes.some((route) => url.pathname.startsWith(route));
 
   if (isProtectedRoute && !session) {
-    return context.redirect('/login');
+    return context.redirect("/login");
   }
 
   // Przekieruj zalogowanych z login/register
-  const authRoutes = ['/login', '/register'];
-  const isAuthRoute = authRoutes.some(route => url.pathname === route);
-  
+  const authRoutes = ["/login", "/register"];
+  const isAuthRoute = authRoutes.some((route) => url.pathname === route);
+
   if (isAuthRoute && session) {
-    return context.redirect('/dashboard');
+    return context.redirect("/dashboard");
   }
 
   return next();
@@ -271,8 +264,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 ### `src/pages/api/auth/login.ts`
 
 ```typescript
-import type { APIRoute } from 'astro';
-import type { LoginCredentials, AuthResponse } from '../../../lib/types';
+import type { APIRoute } from "astro";
+import type { LoginCredentials, AuthResponse } from "../../../lib/types";
 
 export const POST: APIRoute = async ({ request, cookies, locals }) => {
   try {
@@ -283,7 +276,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       return new Response(
         JSON.stringify({
           success: false,
-          error: 'Email i hasło są wymagane',
+          error: "Email i hasło są wymagane",
         } as AuthResponse),
         { status: 400 }
       );
@@ -307,18 +300,18 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: 'Zalogowano pomyślnie',
+        message: "Zalogowano pomyślnie",
         user: data.user,
         session: data.session,
       } as AuthResponse),
       { status: 200 }
     );
   } catch (error) {
-    console.error('Login error:', error);
+    console.error("Login error:", error);
     return new Response(
       JSON.stringify({
         success: false,
-        error: 'Wystąpił błąd podczas logowania',
+        error: "Wystąpił błąd podczas logowania",
       } as AuthResponse),
       { status: 500 }
     );
@@ -329,8 +322,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
 ### `src/pages/api/auth/register.ts`
 
 ```typescript
-import type { APIRoute } from 'astro';
-import type { RegisterCredentials, AuthResponse } from '../../../lib/types';
+import type { APIRoute } from "astro";
+import type { RegisterCredentials, AuthResponse } from "../../../lib/types";
 
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
@@ -341,7 +334,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(
         JSON.stringify({
           success: false,
-          error: 'Email i hasło są wymagane',
+          error: "Email i hasło są wymagane",
         } as AuthResponse),
         { status: 400 }
       );
@@ -351,7 +344,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(
         JSON.stringify({
           success: false,
-          error: 'Hasło musi mieć minimum 8 znaków',
+          error: "Hasło musi mieć minimum 8 znaków",
         } as AuthResponse),
         { status: 400 }
       );
@@ -362,7 +355,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       password,
       options: {
         data: {
-          full_name: fullName || '',
+          full_name: fullName || "",
         },
         emailRedirectTo: `${new URL(request.url).origin}/api/auth/callback`,
       },
@@ -381,17 +374,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: 'Konto utworzone. Sprawdź email aby potwierdzić rejestrację.',
+        message: "Konto utworzone. Sprawdź email aby potwierdzić rejestrację.",
         user: data.user,
       } as AuthResponse),
       { status: 201 }
     );
   } catch (error) {
-    console.error('Register error:', error);
+    console.error("Register error:", error);
     return new Response(
       JSON.stringify({
         success: false,
-        error: 'Wystąpił błąd podczas rejestracji',
+        error: "Wystąpił błąd podczas rejestracji",
       } as AuthResponse),
       { status: 500 }
     );
@@ -402,8 +395,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
 ### `src/pages/api/auth/logout.ts`
 
 ```typescript
-import type { APIRoute } from 'astro';
-import type { AuthResponse } from '../../../lib/types';
+import type { APIRoute } from "astro";
+import type { AuthResponse } from "../../../lib/types";
 
 export const POST: APIRoute = async ({ locals }) => {
   try {
@@ -422,16 +415,16 @@ export const POST: APIRoute = async ({ locals }) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: 'Wylogowano pomyślnie',
+        message: "Wylogowano pomyślnie",
       } as AuthResponse),
       { status: 200 }
     );
   } catch (error) {
-    console.error('Logout error:', error);
+    console.error("Logout error:", error);
     return new Response(
       JSON.stringify({
         success: false,
-        error: 'Wystąpił błąd podczas wylogowywania',
+        error: "Wystąpił błąd podczas wylogowywania",
       } as AuthResponse),
       { status: 500 }
     );
@@ -442,18 +435,18 @@ export const POST: APIRoute = async ({ locals }) => {
 ### `src/pages/api/auth/callback.ts`
 
 ```typescript
-import type { APIRoute } from 'astro';
+import type { APIRoute } from "astro";
 
 export const GET: APIRoute = async ({ url, locals, redirect }) => {
-  const code = url.searchParams.get('code');
-  const next = url.searchParams.get('next') || '/dashboard';
+  const code = url.searchParams.get("code");
+  const next = url.searchParams.get("next") || "/dashboard";
 
   if (code) {
     const { error } = await locals.supabase.auth.exchangeCodeForSession(code);
-    
+
     if (error) {
-      console.error('Callback error:', error);
-      return redirect('/login?error=callback_failed');
+      console.error("Callback error:", error);
+      return redirect("/login?error=callback_failed");
     }
   }
 
@@ -465,50 +458,35 @@ export const GET: APIRoute = async ({ url, locals, redirect }) => {
 
 ```astro
 ---
-import Layout from '../layouts/Layout.astro';
+import Layout from "../layouts/Layout.astro";
 
-const errorParam = Astro.url.searchParams.get('error');
-const successParam = Astro.url.searchParams.get('success');
+const errorParam = Astro.url.searchParams.get("error");
+const successParam = Astro.url.searchParams.get("success");
 ---
 
 <Layout title="Logowanie">
   <div class="login-container">
     <h1>Logowanie</h1>
-    
-    {errorParam && (
-      <div class="alert alert-error">
-        {errorParam === 'callback_failed' ? 'Błąd podczas potwierdzania email' : errorParam}
-      </div>
-    )}
-    
-    {successParam && (
-      <div class="alert alert-success">
-        {successParam}
-      </div>
-    )}
+
+    {
+      errorParam && (
+        <div class="alert alert-error">
+          {errorParam === "callback_failed" ? "Błąd podczas potwierdzania email" : errorParam}
+        </div>
+      )
+    }
+
+    {successParam && <div class="alert alert-success">{successParam}</div>}
 
     <form id="login-form">
       <div class="form-group">
         <label for="email">Email</label>
-        <input
-          type="email"
-          id="email"
-          name="email"
-          required
-          autocomplete="email"
-        />
+        <input type="email" id="email" name="email" required autocomplete="email" />
       </div>
 
       <div class="form-group">
         <label for="password">Hasło</label>
-        <input
-          type="password"
-          id="password"
-          name="password"
-          required
-          autocomplete="current-password"
-          minlength="8"
-        />
+        <input type="password" id="password" name="password" required autocomplete="current-password" minlength="8" />
       </div>
 
       <button type="submit" id="submit-btn">Zaloguj się</button>
@@ -583,24 +561,24 @@ const successParam = Astro.url.searchParams.get('success');
   </style>
 
   <script>
-    const form = document.getElementById('login-form') as HTMLFormElement;
-    const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+    const form = document.getElementById("login-form") as HTMLFormElement;
+    const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement;
 
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      
+
       const formData = new FormData(form);
-      const email = formData.get('email') as string;
-      const password = formData.get('password') as string;
+      const email = formData.get("email") as string;
+      const password = formData.get("password") as string;
 
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Logowanie...';
+      submitBtn.textContent = "Logowanie...";
 
       try {
-        const response = await fetch('/api/auth/login', {
-          method: 'POST',
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({ email, password }),
         });
@@ -608,17 +586,17 @@ const successParam = Astro.url.searchParams.get('success');
         const data = await response.json();
 
         if (data.success) {
-          window.location.href = '/dashboard';
+          window.location.href = "/dashboard";
         } else {
-          alert(data.error || 'Błąd logowania');
+          alert(data.error || "Błąd logowania");
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Zaloguj się';
+          submitBtn.textContent = "Zaloguj się";
         }
       } catch (error) {
-        console.error('Login error:', error);
-        alert('Wystąpił błąd podczas logowania');
+        console.error("Login error:", error);
+        alert("Wystąpił błąd podczas logowania");
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Zaloguj się';
+        submitBtn.textContent = "Zaloguj się";
       }
     });
   </script>
@@ -629,12 +607,12 @@ const successParam = Astro.url.searchParams.get('success');
 
 ```astro
 ---
-import Layout from '../layouts/Layout.astro';
+import Layout from "../layouts/Layout.astro";
 
 const { user, session } = Astro.locals;
 
 if (!user || !session) {
-  return Astro.redirect('/login');
+  return Astro.redirect("/login");
 }
 ---
 
@@ -642,12 +620,12 @@ if (!user || !session) {
   <div class="dashboard">
     <h1>Dashboard</h1>
     <p>Witaj, {user.email}!</p>
-    
+
     <div class="user-info">
       <h2>Informacje o koncie</h2>
       <p><strong>Email:</strong> {user.email}</p>
       <p><strong>ID:</strong> {user.id}</p>
-      <p><strong>Utworzono:</strong> {new Date(user.created_at).toLocaleDateString('pl-PL')}</p>
+      <p><strong>Utworzono:</strong> {new Date(user.created_at).toLocaleDateString("pl-PL")}</p>
     </div>
 
     <button id="logout-btn" class="logout-btn">Wyloguj się</button>
@@ -682,24 +660,24 @@ if (!user || !session) {
   </style>
 
   <script>
-    const logoutBtn = document.getElementById('logout-btn');
+    const logoutBtn = document.getElementById("logout-btn");
 
-    logoutBtn?.addEventListener('click', async () => {
+    logoutBtn?.addEventListener("click", async () => {
       try {
-        const response = await fetch('/api/auth/logout', {
-          method: 'POST',
+        const response = await fetch("/api/auth/logout", {
+          method: "POST",
         });
 
         const data = await response.json();
 
         if (data.success) {
-          window.location.href = '/login?success=Wylogowano pomyślnie';
+          window.location.href = "/login?success=Wylogowano pomyślnie";
         } else {
-          alert('Błąd wylogowania');
+          alert("Błąd wylogowania");
         }
       } catch (error) {
-        console.error('Logout error:', error);
-        alert('Wystąpił błąd podczas wylogowywania');
+        console.error("Logout error:", error);
+        alert("Wystąpił błąd podczas wylogowywania");
       }
     });
   </script>
@@ -734,6 +712,7 @@ Cloudflare automatycznie zbuduje i wdroży aplikację.
 ### Krok 3: Aktualizuj Redirect URLs w Supabase
 
 W Supabase Dashboard → Authentication → URL Configuration:
+
 ```
 https://twoja-domena.pages.dev/api/auth/callback
 ```
@@ -743,22 +722,26 @@ https://twoja-domena.pages.dev/api/auth/callback
 ## 6. Testowanie
 
 ### Test 1: Rejestracja
+
 1. Idź na `/register`
 2. Zarejestruj nowe konto
 3. Sprawdź email potwierdzający
 4. Kliknij link aktywacyjny
 
 ### Test 2: Logowanie
+
 1. Idź na `/login`
 2. Zaloguj się
 3. Powinieneś być przekierowany na `/dashboard`
 4. Odśwież stronę - sesja powinna się utrzymać
 
 ### Test 3: Ochrona tras
+
 1. Będąc niezalogowanym, spróbuj wejść na `/dashboard`
 2. Powinieneś być przekierowany na `/login`
 
 ### Test 4: Wylogowanie
+
 1. Na `/dashboard` kliknij "Wyloguj się"
 2. Powinieneś być przekierowany na `/login`
 3. Sesja powinna być wyczyszczona
@@ -768,6 +751,7 @@ https://twoja-domena.pages.dev/api/auth/callback
 ## 🔒 Bezpieczeństwo - Best Practices
 
 ### ✅ CO ROBIĆ:
+
 - Używaj HTTPS w produkcji (Cloudflare robi to automatycznie)
 - Ustaw `httpOnly: true` dla cookies
 - Używaj RLS (Row Level Security) w Supabase
@@ -775,6 +759,7 @@ https://twoja-domena.pages.dev/api/auth/callback
 - Używaj `ANON_KEY` na froncie, `SERVICE_ROLE_KEY` tylko na backendzie
 
 ### ❌ CZEGO NIE ROBIĆ:
+
 - Nie eksponuj `SERVICE_ROLE_KEY` na froncie
 - Nie ufaj danym od klienta bez walidacji
 - Nie przechowuj wrażliwych danych w localStorage
@@ -785,18 +770,23 @@ https://twoja-domena.pages.dev/api/auth/callback
 ## 🐛 Troubleshooting
 
 ### Problem: "Invalid Refresh Token"
+
 **Rozwiązanie:** Wyczyść cookies i zaloguj się ponownie.
 
 ### Problem: Redirect loop na /login
+
 **Rozwiązanie:** Sprawdź middleware - upewnij się że `/login` nie jest w `protectedRoutes`.
 
 ### Problem: Session nie utrzymuje się po odświeżeniu
-**Rozwiązanie:** 
+
+**Rozwiązanie:**
+
 1. Sprawdź czy cookies są ustawiane (`httpOnly`, `secure`, `sameSite`)
 2. Sprawdź czy middleware działa poprawnie
 3. Sprawdź konsole - czy są błędy z Supabase
 
 ### Problem: CORS errors
+
 **Rozwiązanie:** Dodaj domenę do Supabase → Settings → API → CORS.
 
 ---

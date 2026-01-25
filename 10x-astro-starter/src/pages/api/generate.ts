@@ -220,10 +220,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   // Step 7: Generate plan using OpenRouter API
-  const openRouterModel = import.meta.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-exp:free";
+  // Na Cloudflare Pages zmienne z dashboardu (Production/Preview) są w runtime; import.meta.env
+  // jest ustawiane przy buildzie i może być puste. Priorytet: runtime.env, potem import.meta.env.
+  const runtimeEnv = (locals as unknown as { runtime?: { env?: Record<string, string | undefined> } }).runtime?.env;
+  const openRouterApiKey = runtimeEnv?.OPENROUTER_API_KEY ?? import.meta.env.OPENROUTER_API_KEY;
+  const openRouterModel =
+    runtimeEnv?.OPENROUTER_MODEL ?? import.meta.env.OPENROUTER_MODEL ?? "google/gemini-2.0-flash-exp:free";
 
   try {
-    const openRouterService = new OpenRouterService();
+    const openRouterService = new OpenRouterService({ apiKey: openRouterApiKey });
 
     const systemMessage = buildSystemMessage(profile);
     const userMessage = buildUserMessage(user_input.trim());

@@ -87,7 +87,7 @@ W workflow nazwa projektu Pages to `garder-ai` (w `.github/workflows/master.yml`
 
 W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE_URL`, `SUPABASE_KEY`, `OPENROUTER_API_KEY`).
 
-**Auth (Supabase @supabase/ssr):** Sesje w ciasteczkach (supabase-*-auth-token). W Supabase Dashboard → **Authentication → URL Configuration** ustaw **Redirect URLs**: `https://twoja-domena.pages.dev/api/auth/callback`, `http://localhost:4321/api/auth/callback`. Stary `/auth/callback` przekierowuje na `/api/auth/callback`.
+**Auth (Supabase @supabase/ssr):** Sesje w ciasteczkach (supabase-\*-auth-token). W Supabase Dashboard → **Authentication → URL Configuration** ustaw **Redirect URLs**: `https://twoja-domena.pages.dev/api/auth/callback`, `http://localhost:4321/api/auth/callback`. Stary `/auth/callback` przekierowuje na `/api/auth/callback`.
 
 **Krok 2 – zmienne środowiskowe**
 
