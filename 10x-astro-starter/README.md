@@ -48,6 +48,7 @@ SUPABASE_KEY=your-supabase-service-key
 ```
 
 **Getting OpenRouter API Key:**
+
 1. Sign up at [OpenRouter.ai](https://openrouter.ai/)
 2. Go to your [API Keys page](https://openrouter.ai/keys)
 3. Create a new API key
@@ -72,7 +73,8 @@ npm run build
 Workflow `master.yml` wdraża na Cloudflare Pages przy pushu na `main`. W repozytorium GitHub ustaw:
 
 - **Secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-- **Zmienna:** `CLOUDFLARE_PAGES_PROJECT_NAME` (nazwa projektu w Cloudflare Pages)
+
+W workflow nazwa projektu Pages to `10x-cards` (w `.github/workflows/master.yml`). Jeśli w Cloudflare masz inną nazwę, zmień `--project-name=10x-cards` w tym pliku.
 
 W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE_URL`, `SUPABASE_KEY`, `OPENROUTER_API_KEY`).
 
@@ -89,12 +91,12 @@ W projekcie Pages w panelu Cloudflare dodaj zmienne środowiskowe (np. `SUPABASE
 ```md
 .
 ├── src/
-│   ├── layouts/    # Astro layouts
-│   ├── pages/      # Astro pages
-│   │   └── api/    # API endpoints
-│   ├── components/ # UI components (Astro & React)
-│   └── assets/     # Static assets
-├── public/         # Public assets
+│ ├── layouts/ # Astro layouts
+│ ├── pages/ # Astro pages
+│ │ └── api/ # API endpoints
+│ ├── components/ # UI components (Astro & React)
+│ └── assets/ # Static assets
+├── public/ # Public assets
 ```
 
 ## AI Development Support
