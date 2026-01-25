@@ -20,10 +20,7 @@ export const PROFILE_UPDATED_EVENT = "profile-updated";
  * Listens for 'profile-updated' custom event from ProfileStatusCard
  * to update the displayed name without page reload.
  */
-export default function DashboardGreeting({
-  initialDisplayName,
-  email,
-}: DashboardGreetingProps) {
+export default function DashboardGreeting({ initialDisplayName, email }: DashboardGreetingProps) {
   const [displayName, setDisplayName] = useState<string | null>(initialDisplayName);
 
   // Sync from server props when they change (e.g. after navigation)
@@ -42,9 +39,5 @@ export default function DashboardGreeting({
   }, []);
 
   const value = displayName || email || "";
-  return (
-    <p className="text-gray-600 dark:text-gray-400">
-      Witaj, {value}
-    </p>
-  );
+  return <p className="text-gray-600 dark:text-gray-400">Witaj, {value}</p>;
 }

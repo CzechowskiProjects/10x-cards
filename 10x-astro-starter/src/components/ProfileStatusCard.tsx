@@ -180,9 +180,7 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
       setNewDisplayName("");
       toast.success("Nazwa użytkownika została zaktualizowana");
       // Powiadom DashboardGreeting, żeby odświeżył powitanie bez przeładowania strony
-      window.dispatchEvent(
-        new CustomEvent(PROFILE_UPDATED_EVENT, { detail: { displayName: savedName } })
-      );
+      window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT, { detail: { displayName: savedName } }));
     } catch {
       toast.error("Nie udało się zaktualizować nazwy użytkownika");
     } finally {
@@ -299,7 +297,9 @@ export default function ProfileStatusCard({ session }: ProfileStatusCardProps) {
   // Determine status icon and color
   const StatusIcon = isComplete ? CheckCircle2 : AlertCircle;
   const statusColor = getProfileStatusColor(isComplete);
-  const statusMessage = isComplete ? "Specyfika ogrodu kompletna" : `Specyfika ogrodu uzupełniona w ${completionPercentage}%`;
+  const statusMessage = isComplete
+    ? "Specyfika ogrodu kompletna"
+    : `Specyfika ogrodu uzupełniona w ${completionPercentage}%`;
 
   // Get user data
   const userEmail = currentUserEmail;

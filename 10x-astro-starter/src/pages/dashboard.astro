@@ -52,11 +52,7 @@ if (supabase) {
 // Pobierz display_name do powitania: "Witaj, [nazwa]" lub "Witaj, [email]"
 let displayName: string | null = null;
 if (supabase && session?.user?.id) {
-  const { data } = await supabase
-    .from("profiles")
-    .select("display_name")
-    .eq("id", session.user.id)
-    .single();
+  const { data } = await supabase.from("profiles").select("display_name").eq("id", session.user.id).single();
   displayName = data?.display_name ?? null;
 }
 const userEmail = session?.user?.email ?? "";

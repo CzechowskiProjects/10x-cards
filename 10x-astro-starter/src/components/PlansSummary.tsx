@@ -163,9 +163,7 @@ export default function PlansSummary({ session, enabled = false }: PlansSummaryP
             <div className="flex items-center gap-2">
               <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{formattedCount}</p>
             </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              W systemie: {formattedCount}.
-            </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">W systemie: {formattedCount}.</p>
           </div>
         ) : (
           <div className="space-y-4">

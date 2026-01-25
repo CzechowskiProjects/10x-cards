@@ -181,7 +181,9 @@ export default function QuickActions({ session }: QuickActionsProps) {
               <CardContent>
                 <CardDescription className="text-sm">{action.description}</CardDescription>
                 {action.disabled && (
-                  <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">Wymaga uzupełnienia specyfiki ogrodu</p>
+                  <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">
+                    Wymaga uzupełnienia specyfiki ogrodu
+                  </p>
                 )}
               </CardContent>
             </Card>
