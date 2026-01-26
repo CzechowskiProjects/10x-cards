@@ -7,19 +7,31 @@ User → /register
   ↓
 RegisterForm.tsx
   ↓
-supabase.auth.signUp()
+POST /api/auth/register { email, password }
   ↓
-Supabase sends confirmation email
+Server: locals.supabase.auth.signUp({ email, password, emailRedirectTo: /api/auth/callback })
   ↓
-User clicks email link
+Supabase:
+  ├─ Creates user in auth.users
+  ├─ Triggers handle_new_user() → creates profile (all fields NULL)
+  └─ Sends confirmation email with code
   ↓
-Supabase redirects to /auth/callback?code=xxx
+Server returns { success: true, message, user, session? }
   ↓
-callback.astro
-  ├─ exchangeCodeForSession(code)
-  ├─ Save session to cookies
+[If email confirmation enabled]
+  ↓
+User clicks email link: /api/auth/callback?code=xxx
+  ↓
+GET /api/auth/callback
+  ├─ exchangeCodeForSession(code) → session saved to cookies via @supabase/ssr
+  ├─ getUser() → verify user
+  ├─ Get profile from DB
   ├─ Check profile completeness
-  └─ Redirect to /dashboard or /profile
+  └─ Redirect to /dashboard (complete) or /profile (incomplete)
+
+[If email confirmation disabled]
+  ↓
+Server returns session → redirect to /dashboard
 ```
 
 ## 2. Email/Password Login Flow
@@ -29,37 +41,42 @@ User → /login
   ↓
 LoginForm.tsx
   ↓
-supabase.auth.signInWithPassword()
+POST /api/auth/login { email, password }
   ↓
-Session created in localStorage
+Server: locals.supabase.auth.signInWithPassword({ email, password })
   ↓
-POST /api/sync-session
-  ├─ Sync session to cookies
-  └─ Return success
+Supabase:
+  ├─ Verifies credentials
+  ├─ Checks email_confirmed_at
+  ├─ Creates session (access_token, refresh_token)
+  └─ Session automatically saved to cookies via @supabase/ssr
   ↓
-Redirect to /dashboard or returnUrl
+Server returns { success: true, user, session }
+  ↓
+Client redirects to /dashboard or returnUrl
 ```
 
-## 3. Google OAuth Login Flow
+## 3. Google OAuth Login Flow (if enabled)
 
 ```
 User → /login
   ↓
 LoginForm.tsx
   ↓
-supabase.auth.signInWithOAuth({ provider: 'google' })
+supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: /api/auth/callback } })
   ↓
 Redirect to Google OAuth consent
   ↓
 User grants permission
   ↓
-Google redirects to /auth/callback?code=xxx
+Google redirects to /api/auth/callback?code=xxx
   ↓
-callback.astro
-  ├─ exchangeCodeForSession(code)
-  ├─ Save session to cookies
+GET /api/auth/callback
+  ├─ exchangeCodeForSession(code) → session saved to cookies via @supabase/ssr
+  ├─ getUser() → verify user
+  ├─ Get profile from DB
   ├─ Check profile completeness
-  └─ Redirect to /dashboard or /profile
+  └─ Redirect to /dashboard (complete) or /profile (incomplete)
 ```
 
 ## 4. Password Reset Flow (Current Implementation)
@@ -132,33 +149,35 @@ User redirected to login page
 ## 6. Session Management Flow
 
 ```
-Client-Side (Browser)
+Server-Side (Astro) - Primary Session Management
   ↓
-Supabase Client
-  ├─ Stores session in localStorage
-  └─ After login/registration:
-      ↓
-      POST /api/sync-session
-      ├─ Body: { access_token, refresh_token }
-      └─ Server saves to HTTP-only cookies
-  ↓
-Server-Side (Astro)
+API Routes (login, register, callback)
+  ├─ Use createSupabaseServerClient(cookies)
+  ├─ All auth operations automatically save to cookies via @supabase/ssr
+  └─ Cookies: sb-<project-ref>-auth-token (httpOnly, secure, sameSite: lax)
   ↓
 Middleware (src/middleware.ts)
-  ├─ Reads session from cookies
-  ├─ Validates session by checking if user exists
+  ├─ createSupabaseServerClient(context.cookies)
+  ├─ getSession() → reads from cookies
+  ├─ getUser() → verifies with Auth server
   ├─ Clears invalid sessions automatically
-  └─ Makes available in Astro.locals.session
+  └─ Makes available: locals.supabase, locals.session, locals.user
   ↓
 Protected Routes (e.g., /dashboard)
-  ├─ Check Astro.locals.session has access_token and user.id
-  ├─ Additional validation: verify user exists in Supabase
-  └─ Redirect to /login if not authenticated or invalid
+  ├─ Check Astro.locals.user exists
+  ├─ Middleware already validates session
+  └─ Redirect to /login if not authenticated (handled by middleware)
+  ↓
+Client-Side (Browser) - Limited Use
   ↓
 React Components (e.g., ProfileStatusCard)
-  ├─ Check session exists
+  ├─ Check session exists (from server props or API)
   ├─ If not authenticated: redirect to /login
   └─ Prevents showing error messages to unauthenticated users
+  ↓
+Client-Side SDK (useSupabaseClient)
+  ├─ Only for: resend email, reset password (hash fragment handling)
+  └─ Normal login/register uses API routes (server-side)
 ```
 
 ## 7. Profile Completeness Check Flow
@@ -198,10 +217,11 @@ Check isProfileComplete(profile)
 
 ### Session Validation
 
-- Middleware validates sessions by calling `supabase.auth.getUser()`
-- Invalid sessions (missing user, mismatched IDs) are cleared automatically
-- Protected routes perform additional validation before rendering
+- Middleware validates sessions by calling `supabase.auth.getUser()` (verifies with Auth server)
+- Invalid sessions (missing user, mismatched IDs, expired tokens) are cleared automatically
+- Protected routes rely on middleware validation (check `locals.user`)
 - Components redirect to login instead of showing authentication errors
+- Session stored in cookies (httpOnly, secure) - not accessible from client-side JavaScript
 
 ### Logout Handling
 

@@ -60,24 +60,33 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
   - Jeśli zalogowany → `/dashboard` (lub `returnUrl`)
   - Po zalogowaniu → `/dashboard` (lub `returnUrl`)
 
-**`src/pages/auth/callback.astro`** (MODYFIKACJA)
-- **Typ:** Publiczna (SSR)
-- **Cel:** Przetworzenie linku potwierdzającego email z Supabase
+**`src/pages/api/auth/callback.ts`** (API Route)
+- **Typ:** Publiczna (API endpoint)
+- **Cel:** Przetworzenie kodu autoryzacji z Supabase (email confirmation, OAuth)
 - **Middleware:** Nie wymaga autentykacji
 - **Query params:**
-  - `token` - token potwierdzający email (wymagany)
-  - `type` - typ tokenu, powinien być `"email"` (wymagany)
+  - `code` - kod autoryzacji z Supabase (wymagany)
+  - `returnUrl` / `next` - opcjonalny URL powrotu
+  - `error` - opcjonalny błąd z OAuth
 - **Logika:**
-  1. Pobranie tokenu z query params
-  2. Weryfikacja tokenu przez `supabase.auth.verifyOtp({ token_hash, type: 'email' })`
-  3. Sprawdzenie sesji po weryfikacji
-  4. Pobranie profilu użytkownika
-  5. Przekierowanie:
-     - Profil niekompletny → `/profile?returnUrl=/dashboard`
-     - Profil kompletny → `/dashboard` (lub `returnUrl` z localStorage)
+  1. Pobranie kodu z query params (`code`)
+  2. Wymiana kodu na sesję przez `supabase.auth.exchangeCodeForSession(code)` (automatycznie zapisuje cookies przez `@supabase/ssr`)
+  3. Pobranie użytkownika przez `supabase.auth.getUser()`
+  4. Pobranie profilu użytkownika z tabeli `profiles`
+  5. Sprawdzenie kompletności profilu
+  6. Przekierowanie:
+     - Profil niekompletny lub brak profilu → `/profile?returnUrl=/dashboard`
+     - Profil kompletny → `/dashboard` (lub `returnUrl`)
 - **Obsługa błędów:**
-  - Nieprawidłowy/wygasły token → `/login?error=invalid_token`
-  - Błąd weryfikacji → `/login?error=verification_failed`
+  - Brak kodu → `/login?error=missing_code`
+  - Błąd wymiany kodu → `/login?error=callback_failed`
+  - Błąd OAuth → `/login?error=oauth_error`
+  - Brak sesji po wymianie → `/login?error=session_failed`
+
+**`src/pages/auth/callback.astro`** (Redirect wrapper)
+- **Typ:** Publiczna (SSR)
+- **Cel:** Przekierowanie do `/api/auth/callback` (kompatybilność wsteczna)
+- **Logika:** Przekierowuje wszystkie query params do `/api/auth/callback`
 
 **`src/pages/auth/reset-password.astro`** (NOWA, opcjonalnie w MVP)
 - **Typ:** Publiczna (SSR)
@@ -115,9 +124,11 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
   - Hasło: min. 8 znaków
   - Potwierdzenie hasła: musi być identyczne z hasłem
 - **Akcje:**
-  - `handleSubmit()` - wywołanie `supabase.auth.signUp({ email, password })`
-  - Po rejestracji: wyświetlenie komunikatu o konieczności potwierdzenia emaila
-  - Przekierowanie do `/login?message=check_email` (opcjonalnie)
+  - `handleSubmit()` - wywołanie `POST /api/auth/register` (server-side endpoint)
+  - Endpoint używa `supabase.auth.signUp()` z `emailRedirectTo: /api/auth/callback`
+  - Po rejestracji:
+    - Jeśli `data.session` istnieje (konfirmacja wyłączona) → przekierowanie do `/dashboard`
+    - Jeśli brak sesji (konfirmacja włączona) → wyświetlenie komunikatu o konieczności potwierdzenia emaila
 - **Stany:**
   - `isLoading` - stan ładowania podczas rejestracji
   - `error` - komunikat błędu (AuthError z Supabase)
@@ -131,7 +142,7 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
 
 **`src/components/LoginForm.tsx`** (MODYFIKACJA)
 - **Typ:** React island (`client:load`)
-- **Cel:** Formularz logowania email/hasło (ZMIENIONY z Google OAuth)
+- **Cel:** Formularz logowania email/hasło
 - **Pola formularza:**
   - `email` (Input) - adres email
   - `password` (Input, type="password") - hasło
@@ -139,9 +150,10 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
   - Email: format email (regex)
   - Hasło: nie może być puste
 - **Akcje:**
-  - `handleSubmit()` - wywołanie `supabase.auth.signInWithPassword({ email, password })`
+  - `handleSubmit()` - wywołanie `POST /api/auth/login` (server-side endpoint)
+  - Endpoint używa `supabase.auth.signInWithPassword()` - sesja automatycznie zapisywana w cookies przez `@supabase/ssr`
   - Po zalogowaniu: przekierowanie do `/dashboard` (lub `returnUrl`)
-  - `handleResendConfirmationEmail()` - ponowne wysłanie emaila potwierdzającego (jeśli email niepotwierdzony)
+  - `handleResendConfirmationEmail()` - ponowne wysłanie emaila potwierdzającego (jeśli email niepotwierdzony) - używa `supabase.auth.resend()`
 - **Obsługa błędów:**
   - `Invalid login credentials` → "Nieprawidłowy email lub hasło"
   - `Email not confirmed` → "Potwierdź swój adres email. Sprawdź skrzynkę pocztową." + przycisk "Wyślij ponownie email potwierdzający"
@@ -233,10 +245,10 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
 - `Email rate limit exceeded` → "Zbyt wiele prób. Spróbuj ponownie za chwilę."
 - `User not found` → "Użytkownik o tym adresie email nie istnieje."
 
-**Weryfikacja emaila (`verifyOtp`):**
-- `Token has expired` → "Link wygasł. Zarejestruj się ponownie lub poproś o nowy link."
-- `Token has already been used` → "Link został już użyty. Zaloguj się."
-- `Invalid token` → "Nieprawidłowy link. Sprawdź czy skopiowałeś pełny adres URL."
+**Weryfikacja emaila (`exchangeCodeForSession`):**
+- `Invalid code` → "Link wygasł lub jest nieprawidłowy. Poproś o nowy link."
+- `Code has expired` → "Link wygasł. Zarejestruj się ponownie lub poproś o nowy link."
+- `Code has already been used` → "Link został już użyty. Zaloguj się."
 
 **Reset hasła (opcjonalnie):**
 - `Invalid token` → "Link wygasł lub jest nieprawidłowy. Poproś o nowy link resetu hasła."
@@ -257,16 +269,19 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
 
 #### 2.3.2 Potwierdzenie emaila
 
-1. Użytkownik klika w link z emaila: `/auth/callback?token=xxx&type=email`
-2. `AuthCallback.astro` pobiera token z query params
-3. Wywołanie `supabase.auth.verifyOtp({ token_hash: token, type: 'email' })`
-4. Supabase weryfikuje token i automatycznie loguje użytkownika
-5. Sprawdzenie sesji: `supabase.auth.getSession()`
+1. Użytkownik klika w link z emaila: `/api/auth/callback?code=xxx` (lub `/auth/callback?code=xxx` - przekierowanie)
+2. `callback.ts` (API route) pobiera kod z query params
+3. Wywołanie `supabase.auth.exchangeCodeForSession(code)` - wymiana kodu na sesję
+4. Supabase weryfikuje kod i automatycznie:
+   - Loguje użytkownika
+   - Tworzy sesję
+   - Zapisuje cookies przez `@supabase/ssr`
+5. Pobranie użytkownika: `supabase.auth.getUser()`
 6. Pobranie profilu użytkownika z tabeli `profiles`
 7. Sprawdzenie kompletności profilu
 8. Przekierowanie:
-   - Profil niekompletny → `/profile?returnUrl=/dashboard`
-   - Profil kompletny → `/dashboard`
+   - Profil niekompletny lub brak → `/profile?returnUrl=/dashboard`
+   - Profil kompletny → `/dashboard` (lub `returnUrl`)
 
 #### 2.3.3 Logowanie istniejącego użytkownika
 
@@ -274,21 +289,24 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
 2. Wypełnia formularz: email, hasło
 3. Kliknie "Zaloguj się"
 4. Client-side walidacja sprawdza pola
-5. Jeśli walidacja OK → wywołanie `supabase.auth.signInWithPassword()`
-6. Supabase weryfikuje dane i tworzy sesję
-7. Sprawdzenie czy email potwierdzony (`user.email_confirmed_at`)
-8. Jeśli niepotwierdzony → komunikat błędu z przyciskiem "Wyślij ponownie email potwierdzający"
-9. Użytkownik może kliknąć przycisk → wywołanie `supabase.auth.resend({ type: 'signup', email })`
-10. Supabase wysyła nowy email z linkiem potwierdzającym
-11. Wyświetlenie komunikatu: "Email został wysłany. Sprawdź skrzynkę pocztową."
-12. Jeśli potwierdzony → przekierowanie do `/dashboard` (lub `returnUrl`)
+5. Jeśli walidacja OK → wywołanie `POST /api/auth/login` (server-side endpoint)
+6. Endpoint wywołuje `supabase.auth.signInWithPassword()` przez `locals.supabase`
+7. Supabase weryfikuje dane i tworzy sesję - automatycznie zapisywana w cookies przez `@supabase/ssr`
+8. Endpoint zwraca `{ success: true, session, user }`
+9. Client sprawdza czy email potwierdzony (błąd z endpointu jeśli niepotwierdzony)
+10. Jeśli niepotwierdzony → komunikat błędu z przyciskiem "Wyślij ponownie email potwierdzający"
+11. Użytkownik może kliknąć przycisk → wywołanie `supabase.auth.resend({ type: 'signup', email })` (client-side)
+12. Supabase wysyła nowy email z linkiem potwierdzającym (zawiera `code`)
+13. Wyświetlenie komunikatu: "Email został wysłany. Sprawdź skrzynkę pocztową."
+14. Jeśli potwierdzony → przekierowanie do `/dashboard` (lub `returnUrl`)
 
 #### 2.3.4 Wylogowanie
 
 1. Użytkownik klika "Wyloguj się" (w headerze lub menu)
-2. Wywołanie `supabase.auth.signOut()` (client-side)
-3. Usunięcie sesji z cookies
-4. Przekierowanie do `/login?message=logged_out`
+2. Wywołanie `supabase.auth.signOut({ scope: "global" })` (client-side)
+3. Usunięcie sesji z cookies (automatycznie przez `@supabase/ssr`)
+4. Opcjonalnie: wywołanie `GET /api/logout` dla dodatkowego czyszczenia cookies
+5. Przekierowanie do `/login?message=logged_out`
 
 #### 2.3.5 Odzyskiwanie hasła (opcjonalnie w MVP)
 
@@ -310,46 +328,35 @@ Zgodnie z PRD (sekcja 3.1 i US-001):
 
 ### 3.1 Struktura endpointów API
 
-#### 3.1.1 Supabase Auth SDK (Client-side)
+#### 3.1.1 Server-side endpoints (Astro API routes)
 
-Wszystkie operacje autentykacji są wykonywane po stronie klienta przez Supabase Auth SDK. Nie wymagamy custom API routes w Astro.
+**API routes dla autentykacji:**
 
-**Operacje dostępne przez SDK:**
+1. **`POST /api/auth/register`** - Rejestracja użytkownika
+   - Przyjmuje: `{ email, password, fullName? }`
+   - Wywołuje: `locals.supabase.auth.signUp()` z `emailRedirectTo: /api/auth/callback`
+   - Zwraca: `{ success, message, user, session? }`
+   - Sesja automatycznie zapisywana w cookies przez `@supabase/ssr`
 
-1. **Rejestracja:**
-   ```typescript
-   supabase.auth.signUp({
-     email: string,
-     password: string,
-     options?: {
-       emailRedirectTo?: string,
-       data?: Record<string, unknown>
-     }
-   })
-   ```
+2. **`POST /api/auth/login`** - Logowanie użytkownika
+   - Przyjmuje: `{ email, password }`
+   - Wywołuje: `locals.supabase.auth.signInWithPassword()`
+   - Zwraca: `{ success, message, user, session }`
+   - Sesja automatycznie zapisywana w cookies przez `@supabase/ssr`
 
-2. **Logowanie:**
-   ```typescript
-   supabase.auth.signInWithPassword({
-     email: string,
-     password: string
-   })
-   ```
+3. **`GET /api/auth/callback`** - Callback dla potwierdzenia emaila / OAuth
+   - Query params: `code` (wymagany), `returnUrl?`, `error?`
+   - Wywołuje: `locals.supabase.auth.exchangeCodeForSession(code)`
+   - Sprawdza profil i kompletność
+   - Przekierowuje do `/dashboard` lub `/profile`
 
-3. **Weryfikacja emaila:**
-   ```typescript
-   supabase.auth.verifyOtp({
-     token_hash: string,
-     type: 'email'
-   })
-   ```
+4. **`GET /api/logout`** (opcjonalnie) - Dodatkowe czyszczenie cookies przy wylogowaniu
 
-4. **Wylogowanie:**
-   ```typescript
-   supabase.auth.signOut()
-   ```
+#### 3.1.2 Client-side operacje (Supabase Auth SDK)
 
-5. **Ponowne wysłanie emaila potwierdzającego:**
+**Operacje wykonywane po stronie klienta:**
+
+1. **Ponowne wysłanie emaila potwierdzającego:**
    ```typescript
    supabase.auth.resend({
      type: 'signup',
@@ -357,43 +364,31 @@ Wszystkie operacje autentykacji są wykonywane po stronie klienta przez Supabase
    })
    ```
 
-6. **Reset hasła (żądanie):**
+2. **Reset hasła (żądanie):**
    ```typescript
    supabase.auth.resetPasswordForEmail(email, {
      redirectTo: string
    })
    ```
 
-6. **Reset hasła (weryfikacja + zmiana):**
+3. **Reset hasła (weryfikacja + zmiana):**
+   - Token w hash fragment (`#access_token=...&type=recovery`)
+   - `supabase.auth.setSession({ access_token, refresh_token })`
+   - `supabase.auth.updateUser({ password })`
+   - Opcjonalnie: `POST /api/sync-session` dla synchronizacji z cookies
+
+4. **Wylogowanie:**
    ```typescript
-   supabase.auth.verifyOtp({
-     token_hash: string,
-     type: 'recovery'
-   })
-   supabase.auth.updateUser({
-     password: string
-   })
+   supabase.auth.signOut({ scope: "global" })
    ```
-
-8. **Pobranie sesji:**
-   ```typescript
-   supabase.auth.getSession()
-   ```
-
-8. **Pobranie użytkownika:**
-   ```typescript
-   supabase.auth.getUser()
-   ```
-
-#### 3.1.2 Server-side endpoints (Astro API routes)
-
-**Brak custom API routes dla autentykacji** - wszystkie operacje wykonywane są przez Supabase Auth SDK po stronie klienta.
 
 **Middleware (`src/middleware.ts`):**
-- Inicjalizuje Supabase client z cookies
+- Inicjalizuje Supabase client z cookies przez `createSupabaseServerClient(context.cookies)`
 - Pobiera sesję użytkownika: `supabase.auth.getSession()`
-- Udostępnia sesję przez `context.locals.session`
-- Obsługuje dev mode (mock session)
+- Weryfikuje użytkownika: `supabase.auth.getUser()`
+- Udostępnia: `context.locals.supabase`, `context.locals.session`, `context.locals.user`
+- Chroni trasy: przekierowuje niezalogowanych z `/dashboard`, `/profile`, `/generate`, `/plans` do `/login`
+- Przekierowuje zalogowanych z `/login`, `/register` do `/dashboard`
 
 ### 3.2 Modele danych
 
@@ -507,9 +502,10 @@ function mapAuthError(error: AuthError): string {
 
 #### 3.4.2 Server-side (Astro pages)
 
-**AuthCallback.astro:**
-- Obsługa błędów weryfikacji tokenu
-- Przekierowanie do `/login?error=invalid_token` w przypadku błędu
+**callback.ts (API route):**
+- Obsługa błędów wymiany kodu (`exchangeCodeForSession`)
+- Przekierowanie do `/login?error=callback_failed` w przypadku błędu
+- Obsługa błędów OAuth (`error` query param)
 - Logowanie błędów do konsoli (w trybie dev)
 
 **Middleware:**
@@ -577,37 +573,43 @@ W Supabase Dashboard → Settings → API:
 
 ```
 1. Użytkownik wypełnia formularz rejestracji
-2. Client: supabase.auth.signUp({ email, password })
-3. Supabase:
+2. Client: POST /api/auth/register { email, password }
+3. Server: locals.supabase.auth.signUp({ email, password, emailRedirectTo: /api/auth/callback })
+4. Supabase:
    - Tworzy użytkownika w auth.users
    - Hashuje hasło
-   - Wysyła email z linkiem potwierdzającym
+   - Wysyła email z linkiem zawierającym kod autoryzacji (code)
    - **Trigger: handle_new_user() automatycznie tworzy rekord w profiles** (wszystkie pola NULL)
-4. Client: Wyświetla komunikat "Sprawdź skrzynkę pocztową"
-5. Użytkownik klika w link z emaila
-6. Server: AuthCallback.astro przetwarza token
-7. Server: supabase.auth.verifyOtp({ token_hash, type: 'email' })
-8. Supabase:
-   - Weryfikuje token
-   - Ustawia email_confirmed_at
-   - Automatycznie loguje użytkownika (tworzy sesję)
-9. Server: Pobiera sesję i profil
-10. Server: Przekierowuje do /profile lub /dashboard
+5. Server: Zwraca { success: true, message, user, session? }
+6. Client: Wyświetla komunikat "Sprawdź skrzynkę pocztową" (jeśli brak session)
+7. Użytkownik klika w link z emaila: /api/auth/callback?code=xxx
+8. Server: callback.ts przetwarza kod
+9. Server: locals.supabase.auth.exchangeCodeForSession(code)
+10. Supabase:
+    - Weryfikuje kod
+    - Ustawia email_confirmed_at
+    - Automatycznie loguje użytkownika (tworzy sesję)
+    - Zapisuje cookies przez @supabase/ssr
+11. Server: Pobiera użytkownika (getUser()) i profil
+12. Server: Sprawdza kompletność profilu
+13. Server: Przekierowuje do /profile (niekompletny) lub /dashboard (kompletny)
 ```
 
 #### 4.2.2 Flow logowania
 
 ```
 1. Użytkownik wypełnia formularz logowania
-2. Client: supabase.auth.signInWithPassword({ email, password })
-3. Supabase:
+2. Client: POST /api/auth/login { email, password }
+3. Server: locals.supabase.auth.signInWithPassword({ email, password })
+4. Supabase:
    - Weryfikuje email i hasło
    - Sprawdza czy email potwierdzony
    - Tworzy sesję (access_token, refresh_token)
-   - Ustawia cookies przez SDK
-4. Client: Sprawdza czy email_confirmed_at istnieje
-5. Jeśli niepotwierdzony → błąd "Email not confirmed" + opcja ponownego wysłania emaila
-6. Jeśli potwierdzony → przekierowanie do /dashboard
+   - Zapisuje cookies automatycznie przez @supabase/ssr
+5. Server: Zwraca { success: true, user, session }
+6. Client: Sprawdza odpowiedź
+7. Jeśli błąd "Email not confirmed" → wyświetla komunikat + opcja ponownego wysłania emaila
+8. Jeśli sukces → przekierowanie do /dashboard (lub returnUrl)
 ```
 
 #### 4.2.3 Flow wylogowania
@@ -644,24 +646,27 @@ W Supabase Dashboard → Settings → API:
 
 ### 4.3 Zarządzanie sesją
 
-#### 4.3.1 Client-side session management
+#### 4.3.1 Server-side session management (główne)
 
-Supabase Auth SDK automatycznie zarządza sesją przez:
-- **Cookies:** `sb-<project-ref>-auth-token` (httpOnly, secure)
-- **localStorage:** Opcjonalnie, jeśli włączone w konfiguracji
-- **Refresh tokens:** Automatyczne odświeżanie access_token
-
-**Hook: `useSupabaseClient()`**
-- Tworzy Supabase client z PUBLIC env variables
-- Client automatycznie odczytuje sesję z cookies
-- Sesja jest dostępna przez `supabase.auth.getSession()`
-
-#### 4.3.2 Server-side session management
+**Użycie `@supabase/ssr` z cookies:**
+- Wszystkie operacje autentykacji (login, register, callback) używają `createSupabaseServerClient(cookies)`
+- Sesja jest automatycznie zapisywana w cookies przez `@supabase/ssr`:
+  - `sb-<project-ref>-auth-token` (httpOnly, secure, sameSite: lax)
+- Cookies są zarządzane przez adapter w `createSupabaseServerClient`
 
 **Middleware (`src/middleware.ts`):**
-- Pobiera sesję z cookies przez `supabase.auth.getSession()`
-- Udostępnia sesję przez `context.locals.session`
-- Wszystkie strony Astro mają dostęp do `Astro.locals.session`
+- Inicjalizuje Supabase client: `createSupabaseServerClient(context.cookies)`
+- Pobiera sesję: `supabase.auth.getSession()`
+- Weryfikuje użytkownika: `supabase.auth.getUser()` (weryfikacja z serwerem Auth)
+- Udostępnia: `context.locals.supabase`, `context.locals.session`, `context.locals.user`
+- Wszystkie strony Astro mają dostęp do `Astro.locals.session` i `Astro.locals.user`
+
+#### 4.3.2 Client-side session management (ograniczone)
+
+**Hook: `useSupabaseClient()`**
+- Tworzy Supabase client z PUBLIC env variables (tylko do operacji client-side)
+- Dla operacji wymagających sesji (resend email, reset password) - używa client-side SDK
+- **Uwaga:** Normalne logowanie/rejestracja używają API routes (server-side), nie client-side SDK
 
 **Sprawdzanie autentykacji w stronach:**
 ```typescript
@@ -799,12 +804,16 @@ Supabase Auth automatycznie ogranicza:
 
 ### 5.5 Następne kroki implementacji
 
-1. Utworzenie strony `/register.astro` i komponentu `RegisterForm.tsx`
-2. Modyfikacja strony `/login.astro` i komponentu `LoginForm.tsx` (zmiana z OAuth na email/hasło + funkcjonalność ponownego wysłania emaila)
-3. Modyfikacja strony `/auth/callback.astro` (obsługa weryfikacji emaila)
-4. Utworzenie stron i komponentów resetu hasła (opcjonalnie w MVP)
-5. Aktualizacja konfiguracji Supabase Auth (włączenie email provider)
-6. Testy E2E dla wszystkich flow autentykacji
+1. ✅ Utworzenie strony `/register.astro` i komponentu `RegisterForm.tsx`
+2. ✅ Utworzenie endpointu `POST /api/auth/register`
+3. ✅ Modyfikacja strony `/login.astro` i komponentu `LoginForm.tsx` (email/hasło + funkcjonalność ponownego wysłania emaila)
+4. ✅ Utworzenie endpointu `POST /api/auth/login`
+5. ✅ Utworzenie endpointu `GET /api/auth/callback` (obsługa weryfikacji emaila przez `exchangeCodeForSession`)
+6. ✅ Utworzenie strony `/auth/callback.astro` (redirect wrapper)
+7. ✅ Konfiguracja `@supabase/ssr` w middleware i API routes
+8. ✅ Utworzenie stron i komponentów resetu hasła
+9. ✅ Aktualizacja konfiguracji Supabase Auth (włączenie email provider, Site URL, Redirect URLs)
+10. Testy E2E dla wszystkich flow autentykacji
 
 ### 5.6 Weryfikacja zgodności z User Stories
 
