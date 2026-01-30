@@ -36,7 +36,7 @@ GardenPlanner AI to aplikacja dla ogrodników amatorów. Użytkownik:
 - **Frontend:** Astro 5 + React (islands) + TypeScript
 - **Styling:** Tailwind CSS 4 + shadcn/ui
 - **Backend:** Supabase (PostgreSQL, Auth, SDK)
-- **Auth:** Supabase Auth — email + hasło (rejestracja, logowanie, reset hasła) oraz Google OAuth
+- **Auth:** Supabase Auth — email + hasło (rejestracja, logowanie, reset hasła)
 - **AI:** OpenRouter (`google/gemini-2.0-flash-exp:free`), opcjonalnie Gemini (`GEMINI_API_KEY`)
 - **Hosting (planowane):** Vercel lub Netlify
 - **CI/CD:** GitHub Actions
